@@ -1,0 +1,360 @@
+name: Raccord 1.2 - real Windows models
+'on':
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Engine to verify
+        type: choice
+        options: [both, ollama, lmstudio]
+        default: both
+      architecture:
+        description: Windows architecture
+        type: choice
+        options: [both, x64, ARM64]
+        default: both
+
+permissions: {}
+
+jobs:
+  integration:
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(inputs.engine == 'ollama' && '["ollama"]' || inputs.engine == 'lmstudio' && '["lmstudio"]' || '["ollama","lmstudio"]') }}
+        arch: ${{ fromJSON(inputs.architecture == 'x64' && '["x64"]' || inputs.architecture == 'ARM64' && '["ARM64"]' || '["x64","ARM64"]') }}
+    name: ${{ matrix.provider }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'ARM64' && 'windows-11-arm' || 'windows-2025' }}
+    timeout-minutes: 18
+    env:
+      PLATFORM: ${{ matrix.arch }}
+      PROVIDER: ${{ matrix.provider }}
+      PYTHONUTF8: '1'
+      GOTOOLCHAIN: local
+      GOPROXY: 'off'
+      GOWORK: 'off'
+      GOTELEMETRY: 'off'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '2048'
+      LMS_NO_MODIFY_PATH: '1'
+    steps:
+      - name: Check published files and prepare the isolated Windows launcher
+        id: assets
+        shell: python
+        run: |
+          import hashlib, os, struct, subprocess, sys, urllib.request, zipfile
+          from pathlib import Path
+          base = 'https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/'
+          arch = os.environ['PLATFORM']
+          if os.environ['RUNNER_ARCH'].upper() != arch.upper():
+              raise SystemExit('Runner architecture mismatch')
+          def unpack(name, digest):
+              file = Path(name)
+              urllib.request.urlretrieve(base + name, file)
+              if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+                  raise SystemExit('Release checksum mismatch')
+              with zipfile.ZipFile(file) as z:
+                  z.extractall()
+          digests = {'x64':'c84644a8ad16a522f3775f423337967155382febf777a57ccad7e283b3a217bb',
+                     'ARM64':'3495d3584c4bc4c2670a8fa83ae43f1a38215e68358fc3550c50bdbe2d94013d'}
+          unpack('Raccord-1.2-beta-Windows-'+arch+'.zip', digests[arch])
+          unpack('Raccord-1.2-Sources-PC-et-HTML.zip', '99f81738be7e7786ea7f58ca6f559796aec6cb0d7bc869cd5e6c3c79b8ec0d61')
+          subprocess.run([sys.executable,'-I','-B','Raccord-PC/assembler.py'],check=True)
+          if Path('Raccord-PC/fenetre.html').read_bytes() not in Path('Raccord.exe').read_bytes():
+              raise SystemExit('Embedded page mismatch')
+          # Serve the production UI through the original Go service. Only replace
+          # ShellExecuteW with a private pipe to a WebDriver on the same runner.
+          Path('Raccord-PC/ci.go').write_text("""
+          package main
+          import ("fmt"; "os")
+          func main() {
+              err := lancer(func(addr string)bool{fmt.Println(addr);return true})
+              if err != nil {os.Exit(1)}
+          }
+          """,encoding='utf-8')
+          subprocess.run(['go','build','-buildvcs=false','-trimpath','-o','ci.exe','Raccord-PC/ci.go',
+                          'Raccord-PC/serveur.go','Raccord-PC/fournisseur.go'],check=True,timeout=240)
+          print('PASS: SHA-256, native architecture, identical UI and original provider code')
+
+      - name: Observe automatic connection to the original EXE without contacting it
+        if: matrix.provider == 'ollama'
+        id: browser
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath (Resolve-Path .\Raccord.exe).Path -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(32)
+            $connected = $false
+            do {
+              if ($p.HasExited) { throw 'Application stopped' }
+              Start-Sleep -Milliseconds 500
+              $conns = @(Get-NetTCPConnection -OwningProcess $p.Id -ErrorAction SilentlyContinue)
+              $listeners = @($conns | Where-Object { $_.State -eq 'Listen' })
+              if ($listeners.Count -gt 0) {
+                if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -ne '127.0.0.1') { throw 'Unexpected listener' }
+                $connected = @($conns | Where-Object {
+                  $_.State -eq 'Established' -and $_.LocalPort -eq $listeners[0].LocalPort -and $_.RemoteAddress -eq '127.0.0.1'
+                }).Count -gt 0
+              }
+            } until ($connected -or (Get-Date) -ge $limit)
+            if ($connected) { $result = 'automatic local connection observed' }
+            else { $result = 'default browser not confirmed on this runner' }
+            Write-Output $result
+            "observation=$result" >> $env:GITHUB_OUTPUT
+          } finally {
+            if (!$p.HasExited) { $p.Kill(); $null = $p.WaitForExit(5000) }
+          }
+
+      - name: Get a public GGUF and the official engine on the temporary runner
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        id: setup
+        shell: python
+        run: |
+          import hashlib, os, re, subprocess, zipfile
+          from pathlib import Path
+          def retrieve(url, filename, digest, algorithm='sha256'):
+              print('Downloading',filename,flush=True)
+              subprocess.run(['curl.exe','-q','--fail','--silent','--show-error','--location',
+                  '--proto','=https','--retry','2','--max-time','260','-o',filename,url], check=True,timeout=360)
+              with open(filename,'rb') as f:
+                  if hashlib.file_digest(f,algorithm).hexdigest()!=digest.lower():
+                      raise SystemExit('Checksum mismatch for '+filename)
+          arch = os.environ['PLATFORM']
+          model = 'qwen2.5-0.5b-instruct-q4_k_m.gguf'
+          retrieve('https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/'+model,
+              model,'74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db')
+          print('PASS: Qwen2.5 0.5B Instruct Q4_K_M verified')
+          if os.environ['PROVIDER']=='ollama':
+              version='v0.40.26'
+              cpu,sha={'x64':('amd64','29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891'),
+                       'ARM64':('arm64','fe1fd4d173883f2f4cc2dee2b33df05412afdc7ca4635690a3048aaa67687984')}[arch]
+              url='https://github.com/ollama/ollama/releases/download/'+version+'/ollama-windows-'+cpu+'.zip'
+              retrieve(url,'engine.zip',sha)
+          else:
+              # Pinned full package. Same SHA-512 manifest and bootstrap as the official installer.
+              version='0.1.6-1'
+              url='https://llmster.lmstudio.ai/download/'+version+'-win32-'+arch.lower()+'.full'
+              for suffix in ('.zip.sha512','.sha512'):
+                  f=subprocess.run(['curl.exe','-q','-fsSL','--proto','=https','--retry','2','--max-time','40',url+suffix],capture_output=True,timeout=130)
+                  if f.returncode==0 and re.fullmatch(rb'[A-Fa-f0-9]{128}',f.stdout.strip()):
+                      sha=f.stdout.decode().strip()
+                      break
+              else:
+                  raise SystemExit('Official llmster SHA-512 manifest unavailable')
+              retrieve(url+'.zip','engine.zip',sha,'sha512')
+          print('Engine package verified:',os.environ['PROVIDER'],version)
+          with zipfile.ZipFile('engine.zip') as z: z.extractall('engine')
+          Path('engine.zip').unlink()
+
+      - name: Start the local engine, load Qwen and request real advice from Raccord
+        id: inference
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: python
+        run: |
+          import json, os, re, shutil, socket, subprocess, time, urllib.request, urllib.error
+          from pathlib import Path
+          from contextlib import ExitStack
+          provider = os.environ['PROVIDER']
+          model = 'qwen2.5-0.5b-instruct-q4_k_m.gguf'
+          temp = Path(os.environ['RUNNER_TEMP'])
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def stage(label):
+              print(label,flush=True)
+              with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
+                  print('stage='+label,file=f)
+          def fetch(url,payload=None,timeout=10):
+              req=urllib.request.Request(url, data=None if payload is None else json.dumps(payload).encode(),
+                  headers={'Content-Type':'application/json'})
+              with opener.open(req,timeout=timeout) as response:
+                  return json.load(response)
+          def ready(url,key):
+              for _ in range(60):
+                  try:
+                      reply=fetch(url,timeout=2)
+                      if key in reply: return reply
+                  except (OSError,ValueError): pass
+                  time.sleep(1)
+              raise SystemExit('Local server did not start')
+          def cli(*cmd,optional=False,timeout=125):
+              result=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
+              if result.returncode:
+                  # Only return diagnostic keywords. No application output, private paths or generated text.
+                  out=result.stdout.decode('utf-8','replace').lower()
+                  tags=[t for t in ['timeout','failed','not found','no compatible','avx','unsupported','runtime','download',
+                      'unknown option','no match','not running','permission','connect','network','unrecognized','cpu','disconnected',
+                      'unavailable','invalid','memory','already running','already installed','no such','no models'] if t in out]
+                  print('CLI diagnostic:',str(cmd[1]),result.returncode,', '.join(tags))
+                  if not optional: raise SystemExit('Command failed: '+cmd[1])
+              return result.returncode==0
+          def stop(p):
+              if p.poll() is None:
+                  p.terminate()
+                  try: p.wait(8)
+                  except subprocess.TimeoutExpired: p.kill()
+          def start_ollama(stack):
+              cmd=next(Path('engine').rglob('ollama.exe')).resolve()
+              os.environ['OLLAMA_MODELS']=str(temp / 'raccord-ollama')
+              p=subprocess.Popen([cmd,'serve'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              stack.callback(stop,p)
+              base='http://127.0.0.1:11434/api/'
+              ready(base+'ps','models')
+              stage('Ollama available on loopback')
+              name='raccord-qwen:0.5b'
+              Path('Modelfile').write_text('FROM ./'+model+'\nPARAMETER num_ctx 2048\n',encoding='utf-8')
+              cli(cmd,'create',name,'-f','Modelfile')
+              stage('Ollama GGUF imported')
+              fetch(base+'generate',{'model':name,'prompt':'','stream':False,'keep_alive':'10m',
+                  'options':{'num_ctx':2048,'num_gpu':0}},timeout=110)
+              if not any(name in (m.get('name'),m.get('model')) for m in fetch(base+'ps')['models']):
+                  raise SystemExit('Ollama did not load the local model')
+              return name
+          def start_lmstudio(stack):
+              os.environ['LMS_BOOTSTRAP_INSTALL_SH']='1'
+              cli(Path('engine/llmster.exe').resolve(),'bootstrap')
+              del os.environ['LMS_BOOTSTRAP_INSTALL_SH']
+              cmd=Path.home()/'.lmstudio'/'bin'/'lms.exe'
+              if not cmd.is_file(): raise SystemExit('The LM Studio CLI was not found')
+              stage('LM Studio llmster installed on the temporary runner')
+              cli(cmd,'daemon','up')
+              stack.callback(lambda: cli(cmd,'daemon','down',optional=True,timeout=30))
+              stage('LM Studio daemon running')
+              cli(cmd,'server','start','--bind','127.0.0.1','--port','1234')
+              url='http://127.0.0.1:1234/api/v1/models'
+              ready(url,'models')
+              stage('LM Studio REST server on loopback')
+              cli(cmd,'import',str(Path(model).resolve()),'--user-repo','Qwen/Qwen2.5-0.5B-Instruct-GGUF','--copy','--yes')
+              keys=[]
+              for _ in range(15):
+                  keys=[m['key'] for m in fetch(url)['models'] if m.get('type')=='llm' and 'qwen' in m['key'].lower()]
+                  if keys: break
+                  time.sleep(1)
+              if len(keys)!=1: raise SystemExit('Expected one imported local Qwen GGUF')
+              name='raccord-qwen'
+              stage('LM Studio GGUF imported')
+              args=[cmd,'load',keys[0],'--gpu','off','--context-length','2048','--identifier',name,'--yes']
+              if not cli(*args,optional=True):
+                  stage('Requesting compatible official llama.cpp runtime')
+                  cli(cmd,'runtime','get','llama.cpp','--yes',timeout=200,optional=True)
+                  cli(*args)
+              if not any(i.get('id')==name for m in fetch(url)['models'] for i in m.get('loaded_instances',[])):
+                  raise SystemExit('LM Studio did not load the model')
+              return name
+          def send(path, data=None, method=None, timeout=50):
+              body = None if data is None else json.dumps(data).encode()
+              req = urllib.request.Request(root + path, data=body, method=method, headers={'Content-Type':'application/json'})
+              with opener.open(req, timeout=timeout) as response:
+                  return json.load(response)['value']
+          def launch():
+              global root
+              for kind, var, exe, options in [
+                  ('chrome','CHROMEWEBDRIVER','chromedriver.exe','goog:chromeOptions'),
+                  ('MicrosoftEdge','EDGEWEBDRIVER','msedgedriver.exe','ms:edgeOptions')]:
+                  driver = shutil.which(exe) or str(Path(os.getenv(var,'-')) / exe)
+                  if not Path(driver).is_file():
+                      continue
+                  with socket.socket() as sock:
+                      sock.bind(('127.0.0.1',0))
+                      port = sock.getsockname()[1]
+                  root = 'http://127.0.0.1:' + str(port)
+                  proc = subprocess.Popen([driver,'--port='+str(port)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      for _ in range(50):
+                          try:
+                              if send('/status',timeout=1)['ready']: break
+                          except OSError: time.sleep(.2)
+                      args = ['--headless=new','--no-first-run','--disable-background-networking','--window-size=1280,900']
+                      caps = {'browserName':kind,options:{'args':args}}
+                      session = send('/session',{'capabilities':{'alwaysMatch':caps}})
+                      print('Browser:',kind,session['capabilities']['browserVersion'])
+                      return proc, '/session/' + session['sessionId']
+                  except Exception:
+                      proc.terminate()
+                      print('Could not start',kind)
+              raise SystemExit('No matching browser and driver')
+          with ExitStack() as stack:
+              stage('Starting engine on the temporary runner')
+              expected = start_ollama(stack) if provider=='ollama' else start_lmstudio(stack)
+              stage('Qwen 2.5 0.5B Instruct loaded locally')
+              app=subprocess.Popen([str(Path('ci.exe').resolve())],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+              stack.callback(stop,app)
+              address=app.stdout.readline().strip()
+              if not re.fullmatch(r'http://127\.0\.0\.1:\d+/[A-Za-z0-9]+/',address):
+                  raise SystemExit('Raccord service unavailable')
+              proc,sid=launch()
+              stack.callback(stop,proc)
+              stack.callback(lambda: send(sid,method='DELETE'))
+              send(sid+'/url',{'url':address})
+              def script(js):
+                  return send(sid+'/execute/sync',{'script':js,'args':[]})
+              def click(selector):
+                  item=send(sid+'/element',{'using':'css selector','value':selector})
+                  key=item['element-6066-11e4-a52e-4f735466cecf']
+                  send(sid+'/element/'+key+'/click',{})
+              def check(expr):
+                  if not script('return Boolean('+expr+')'):
+                      raise SystemExit('Failed UI check: '+expr)
+              def until(expr,seconds):
+                  limit=time.monotonic()+seconds
+                  while time.monotonic()<limit:
+                      if script('return Boolean('+expr+')'): return
+                      time.sleep(.25)
+                  raise SystemExit('UI did not reach expected state')
+              check('window.RaccordLocal && document.querySelectorAll("#list .media").length===8')
+              check('document.querySelector("#origin").textContent.endsWith("Interview 02.wav")')
+              click('#compare')
+              check('document.querySelectorAll("#options .candidate").length===2')
+              script('const e=document.getElementById("provider");e.value="'+provider+'";e.dispatchEvent(new Event("change"))')
+              click('#refresh')
+              until('!document.querySelector("#refresh").disabled',22)
+              ids=script('return Array.from(document.querySelector("#model").options,x=>x.value).filter(Boolean)')
+              if ids != [expected]: raise SystemExit('Raccord could not list the loaded model')
+              check('document.querySelector("#ask").disabled')
+              script('const e=document.getElementById("model"); e.selectedIndex=1; e.dispatchEvent(new Event("change"))')
+              check('!document.querySelector("#ask").disabled')
+              stage('Raccord listed and selected the loaded model')
+              def ask(label):
+                  click('#ask')
+                  until('!document.querySelector("#ask").disabled',125)
+                  response=script('return document.getElementById("aiStatus").textContent.trim()')
+                  if not response or response.startswith(('Avis indisponible','Demande en cours','Impossible de lister')):
+                      raise SystemExit('No usable response from the loaded model in Raccord')
+                  check('document.querySelector("#pick").disabled')
+                  check('!document.querySelector("#options .candidate[aria-pressed=true]")')
+                  # No response text, service URL or file paths are included in the logs.
+                  terms=sorted(set(re.findall(r'\bP[12]\b',response.upper())))
+                  if 'indétermin' in response.lower(): terms.append('uncertainty')
+                  print('PASS:',label,'visible characters:',len(response),'keywords:',','.join(terms) or 'none',flush=True)
+              ask('different parent folders')
+              stage('One real response in Raccord')
+              click('#compareDialog [data-close]')
+              until('!document.querySelector("#compareDialog").open',4)
+              click('#list .media:nth-child(2)')
+              check('document.querySelector("#origin").textContent.endsWith("Port au matin.wav")')
+              click('#compare')
+              check('document.querySelectorAll("#options .candidate").length===2')
+              ask('equal folder evidence')
+              stage('Two real responses shown with no automatic selection')
+              click('#compareDialog [data-close]')
+              click('#quit')
+              if app.wait(timeout=10)!=0: raise SystemExit('Raccord did not close normally')
+              stage('PASS - model listed, two real responses, no automatic choice, clean exit')
+
+      - name: Résumé sans réponse brute
+        if: always()
+        shell: python
+        env:
+          CHECKS: ${{ steps.assets.outcome }} ${{ steps.setup.outcome }} ${{ steps.inference.outcome }}
+          STAGE: ${{ steps.inference.outputs.stage }}
+          AUTO: ${{ steps.browser.outputs.observation }}
+        run: |
+          import os
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
+              print('### Raccord 1.2 ·',os.environ['PROVIDER'],os.environ['PLATFORM'],file=f)
+              for label,status in zip(['Sources et ZIP de la bêta','Moteur et modèle vérifiés','Intégration dans le navigateur'],os.environ['CHECKS'].split()):
+                  print('-',label,'·',status,file=f)
+              print('-',os.environ['STAGE'] or 'Inférence non démarrée',file=f)
+              if os.environ['AUTO']: print('- EXE ·',os.environ['AUTO'],file=f)
+              print('\nEssais sur deux cas fictifs avec Qwen2.5 0.5B Instruct. Le lanceur de test ouvre une fenêtre automatisée sur le service original. La qualité des avis, SmartScreen et le rendu dans le navigateur personnel restent hors du périmètre.',file=f)
