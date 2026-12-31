@@ -1,0 +1,198 @@
+name: Raccord 1.2 - Windows
+'on':
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Windows / ${{ matrix.arch }}
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            digest: c84644a8ad16a522f3775f423337967155382febf777a57ccad7e283b3a217bb
+          - os: windows-11-arm
+            arch: ARM64
+            digest: 3495d3584c4bc4c2670a8fa83ae43f1a38215e68358fc3550c50bdbe2d94013d
+    env:
+      PLATFORM: ${{ matrix.arch }}
+      DIGEST: ${{ matrix.digest }}
+      PYTHONUTF8: '1'
+      GOTOOLCHAIN: local
+      GOPROXY: 'off'
+      GOWORK: 'off'
+      GOTELEMETRY: 'off'
+    defaults:
+      run:
+        shell: python
+    steps:
+      - name: Verify the two published ZIP files and embedded UI
+        id: assets
+        run: |
+          import hashlib, os, struct, subprocess, sys, urllib.request, zipfile
+          from pathlib import Path
+          base = 'https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/'
+          arch = os.environ['PLATFORM']
+          if os.environ['RUNNER_ARCH'].upper() != arch.upper():
+              raise SystemExit('Runner architecture mismatch')
+          def unpack(name, digest):
+              file = Path(name)
+              urllib.request.urlretrieve(base + name, file)
+              if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+                  raise SystemExit('SHA-256 mismatch')
+              with zipfile.ZipFile(file) as z:
+                  z.extractall()
+          unpack('Raccord-1.2-beta-Windows-' + arch + '.zip', os.environ['DIGEST'])
+          unpack('Raccord-1.2-Sources-PC-et-HTML.zip', '99f81738be7e7786ea7f58ca6f559796aec6cb0d7bc869cd5e6c3c79b8ec0d61')
+          exe = Path('Raccord.exe').read_bytes()
+          pe = struct.unpack_from('<I', exe, 60)[0]
+          cpu = struct.unpack_from('<H', exe, pe + 4)[0]
+          if exe[pe:pe+4] != b'PE\0\0' or cpu != {'x64':0x8664,'ARM64':0xaa64}[arch]:
+              raise SystemExit('Unexpected PE format')
+          subprocess.run([sys.executable,'-I','-B','Raccord-PC/assembler.py'],check=True)
+          html = Path('Raccord-PC/fenetre.html').read_bytes()
+          if html not in exe:
+              raise SystemExit('The assembled HTML is different from the one inside the published EXE')
+          print('PASS: SHA-256, native PE architecture, exact match for the embedded HTML')
+
+      - name: Start the published EXE and verify its local HTTP listener
+        id: launch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath (Resolve-Path .\Raccord.exe).Path -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(35)
+            do {
+              if ($p.HasExited) { throw 'Application stopped before responding' }
+              Start-Sleep -Milliseconds 500
+              $ports = @(Get-NetTCPConnection -OwningProcess $p.Id -State Listen -ErrorAction SilentlyContinue)
+            } until ($ports.Count -gt 0 -or (Get-Date) -ge $limit)
+            if ($ports.Count -ne 1 -or $ports[0].LocalAddress -ne '127.0.0.1') { throw 'Missing or unexpected listener' }
+            $url = 'http://127.0.0.1:' + $ports[0].LocalPort + '/'
+            $r = Invoke-WebRequest -Uri $url -NoProxy -SkipHttpErrorCheck -TimeoutSec 6
+            if ($r.StatusCode -ne 404 -or $r.Headers['Cache-Control'] -notcontains 'no-store' -or $r.Headers['Referrer-Policy'] -notcontains 'no-referrer') {
+              throw 'The root without a session must return 404 and privacy headers'
+            }
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { throw 'Early exit' }
+            Write-Output 'PASS: original EXE running, loopback only, correct HTTP status and headers'
+          } finally {
+            if (!$p.HasExited) { $p.Kill(); $null = $p.WaitForExit(5000) }
+          }
+
+      - name: Test the exact embedded page in a temporary browser
+        id: interface
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        run: |
+          import json, os, shutil, socket, subprocess, time, urllib.request
+          from pathlib import Path
+          folder = Path('Raccord-PC')
+          html = folder / 'fenetre.html'
+          if not html.is_file():
+              raise SystemExit('Missing verified sources')
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def send(path, data=None, method=None, timeout=50):
+              body = None if data is None else json.dumps(data).encode()
+              req = urllib.request.Request(root + path, data=body, method=method, headers={'Content-Type':'application/json'})
+              with opener.open(req, timeout=timeout) as response:
+                  return json.load(response)['value']
+          def launch():
+              global root
+              for kind, var, exe, options in [
+                  ('chrome','CHROMEWEBDRIVER','chromedriver.exe','goog:chromeOptions'),
+                  ('MicrosoftEdge','EDGEWEBDRIVER','msedgedriver.exe','ms:edgeOptions')]:
+                  driver = shutil.which(exe) or str(Path(os.getenv(var,'-')) / exe)
+                  if not Path(driver).is_file():
+                      continue
+                  with socket.socket() as sock:
+                      sock.bind(('127.0.0.1',0))
+                      port = sock.getsockname()[1]
+                  root = 'http://127.0.0.1:' + str(port)
+                  proc = subprocess.Popen([driver,'--port='+str(port)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      for _ in range(50):
+                          try:
+                              if send('/status',timeout=1)['ready']: break
+                          except OSError: time.sleep(.2)
+                      args = ['--headless=new','--no-first-run','--disable-background-networking','--window-size=1280,900']
+                      caps = {'browserName':kind,options:{'args':args}}
+                      session = send('/session',{'capabilities':{'alwaysMatch':caps}})
+                      print('Browser:',kind,session['capabilities']['browserVersion'])
+                      return proc, '/session/' + session['sessionId']
+                  except Exception:
+                      proc.terminate()
+                      print('Could not start',kind)
+              raise SystemExit('No matching browser and driver')
+          proc, sid = launch()
+          try:
+              send(sid+'/url',{'url':html.resolve().as_uri()})
+              def script(js):
+                  return send(sid+'/execute/sync',{'script':js,'args':[]})
+              def click(selector):
+                  item=send(sid+'/element',{'using':'css selector','value':selector})
+                  key=item['element-6066-11e4-a52e-4f735466cecf']
+                  send(sid+'/element/'+key+'/click',{})
+              def check(expr):
+                  if not script('return Boolean('+expr+')'):
+                      raise SystemExit('Failed UI check: '+expr)
+              check('window.RaccordLocal && document.querySelectorAll("#list .media").length===8')
+              check('document.querySelector("#origin").textContent.endsWith("Interview 02.wav")')
+              click('#compare')
+              check('document.querySelectorAll("#options .candidate").length===2')
+              check('document.querySelector("#pick").disabled')
+              click('#options .candidate')
+              click('#pick')
+              check('document.querySelector("#dest").textContent==="Voix/Interview 02.wav"')
+              click('#report')
+              check('document.querySelector("#bilan").open && !document.querySelector("#details").textContent')
+              click('#bilan [data-close]')
+              click('#undo')
+              check('document.querySelector("#undo").hidden')
+              click('#filter-check')
+              check('document.querySelectorAll("#list .media").length===2')
+              click('#reset')
+              check('!document.querySelector("#origin").textContent')
+              print('PASS: demo, comparison, choice, private report, undo, filter and reset')
+              tests = (folder/'test-moteur.js').read_text(encoding='utf-8')
+              js = tests + '\nconst done=arguments[arguments.length-1]; testMoteur().then(done).catch(e=>done({error:e.message}));'
+              result=send(sid+'/execute/async',{'script':js,'args':[]})
+              if result != {'checks':41,'xml':True,'gzip':True}:
+                  raise SystemExit('Reader checks failed: '+str(result))
+              print('PASS: 41 reader checks including XML and gzip')
+          finally:
+              try: send(sid,method='DELETE')
+              finally: proc.terminate()
+
+      - name: Test the service lifecycle and simulated providers on Windows
+        id: service
+        if: ${{ !cancelled() && steps.assets.outcome == 'success' }}
+        run: |
+          import subprocess
+          from pathlib import Path
+          work = Path('Raccord-PC')
+          if not (work/'fenetre.html').is_file():
+              raise SystemExit('Missing verified sources')
+          subprocess.run(['go','version'],check=True)
+          files = sorted(str(f) for f in work.glob('*.go'))
+          subprocess.run(['go','test','-count=1','-timeout=60s','-v',*files],check=True,timeout=240)
+      - name: Résumé de la bêta Windows
+        if: always()
+        env:
+          CHECKS: ${{ steps.assets.outcome }} ${{ steps.launch.outcome }} ${{ steps.interface.outcome }} ${{ steps.service.outcome }}
+        run: |
+          import os
+          labels = ['Archives et interface intégrée', 'EXE publié et service HTTP local',
+                    'Page embarquée en navigateur de test et 41 contrôles de lecture',
+                    'Cycle du service et moteurs simulés']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+              print('### Raccord 1.2 · Windows',os.environ['PLATFORM'],file=f)
+              for label, result in zip(labels, os.environ['CHECKS'].split()):
+                  print('-', label, '·', result, file=f)
+              print('\nLa page est testée séparément du lancement du binaire. Les avertissements Windows, le navigateur par défaut, les moteurs réels et les projets personnels ne sont pas validés par cet essai.', file=f)
