@@ -1,6 +1,6 @@
-name: Raccord 1.3.1 - Ponctuation des conseils et sécurité du filtre
+name: Raccord 1.3.1 - Caractères et ponctuation des conseils
 'on':
-  # This update repeats the Mistral arm once to classify punctuation failures.
+  # Compare the same synthetic answer with filters 7 and 8.
   push:
     branches: [main]
     paths: ['.github/workflows/ponctuation-131.yml']
@@ -26,12 +26,12 @@ permissions: {}
 
 jobs:
   integration:
-    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'ea5fe59b287c2b382c6ebcb0137906f2cc478809')
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '616516d8defa56dccb131d353a498015ee4b3f44')
     strategy:
       fail-fast: false
       matrix:
         provider: ${{ fromJSON(inputs.engine == 'ollama' && '["ollama"]' || inputs.engine == 'lmstudio' && '["lmstudio"]' || '["ollama","lmstudio"]') }}
-        model: ${{ fromJSON((github.event_name == 'push' || inputs.model == 'mistral') && '["mistral"]' || inputs.model == 'qwen' && '["qwen"]' || '["mistral","qwen"]') }}
+        model: ${{ fromJSON(inputs.model == 'mistral' && '["mistral"]' || inputs.model == 'qwen' && '["qwen"]' || '["mistral","qwen"]') }}
         arch: ${{ fromJSON(inputs.architecture == 'x64' && '["x64"]' || inputs.architecture == 'ARM64' && '["ARM64"]' || '["x64","ARM64"]') }}
     name: ${{ matrix.model }} / ${{ matrix.provider }} / ${{ matrix.arch }}
     runs-on: ${{ matrix.arch == 'ARM64' && 'windows-11-arm' || 'windows-2025' }}
@@ -51,7 +51,7 @@ jobs:
       OLLAMA_CONTEXT_LENGTH: '2048'
       LMS_NO_MODIFY_PATH: '1'
     steps:
-      - name: Prepare shared punctuation fixtures on this runner
+      - name: Prepare the shared filter cases and character diagnostics
         id: fixtures
         shell: python
         run: |
@@ -63,13 +63,14 @@ jobs:
               if !strings.Contains(text,":"){return "absent"}
               __RAWFOLD__
               if !strings.Contains(punctuationCheck(text,folded),":"){return "reconnu"}
+              __TYPOGRAPHY__
               parts:=strings.Split(folded,":")
               if len(parts)!=2{return "multiple"}
               if !proseColon.MatchString(text){
                   if strings.ContainsAny(text,"\r\n\t"){return "ligne"}
                   if strings.Contains(text,"*"){return "balisage"}
                   if !strings.Contains(folded,": "){return "espacement"}
-                  return "autres_signes"
+                  return "hors_alphabet"
               }
               left,right:=strings.TrimSpace(parts[0]),strings.TrimSpace(parts[1])
               joined:=left+" "+right
@@ -83,184 +84,58 @@ jobs:
               return "vocabulaire"
               }
               return "regle_cumulee"
-          }""",encoding='utf-8')
-          Path('fixtures.json').write_bytes(r"""{
-            "valid": [
-              "Vérifiez la durée.",
-              "Vérifie la durée du fichier.",
-              "Vérifie la durée du média dans ton logiciel.",
-              "Compare les durées des fichiers.",
-              "Comparez les durées des médias dans votre logiciel.",
-              "Contrôle le format du fichier.",
-              "Examinez la forme d’onde.",
-              "Écoutez un extrait.",
-              "Écoute les extraits dans le logiciel.",
-              "Examinez les métadonnées des fichiers.",
-              "Vérifiez le chemin d’origine.",
-              "Comparez les formes d'onde.",
-              "Un dossier concorde sans prouver l’identité du média. Vérifiez la durée.",
-              "Comparez les durées. Ensuite écoutez un extrait.",
-              "Les dossiers ne permettent pas de trancher.\nContrôlez les métadonnées.",
-              "Une écoute permet de vérifier le son.",
-              "VÉRIFIEZ LA DURÉE !",
-              "Comparez les durées des prises dans votre logiciel.",
-              "Vérifiez la fréquence d’échantillonnage.",
-              "Vérifie le nombre de canaux du fichier.",
-              "Vérifiez le dossier parent. Comparez les formats.",
-              "Ces dossiers se ressemblent mais les contenus peuvent différer. Une écoute permet de les distinguer.",
-              "La durée reste à vérifier dans le logiciel.",
-              "Écoutez chaque prise.",
-              "Vérifiez la durée.",
-              "Vérifiez    la durée.",
-              "La priorité est indéterminée. Puis vérifie le son.",
-              "Compare les durées. Écoute un extrait.",
-              "Une piste à vérifier peut partager le même dossier parent.",
-              "Un dossier peut garder le même nom. Vérifiez la durée.",
-              "La durée ne suffit pas à confirmer une correspondance.",
-              "Comparer les durées : un écart peut signaler une coupe.",
-              "Écouter un extrait : une coupure peut devenir audible.",
-              "Comparer les formes d’onde: un décalage se voit au départ.",
-              "Vérifiez la durée : un écart peut signaler une coupe.",
-              "Écouter : un silence inattendu peut révéler une prise tronquée.",
-              "Comparer : la forme d’onde révèle des décalages.",
-              "Comparer les durées du fichier : une différence signale parfois une coupure.",
-              "Comparer les images : une couleur change-t-elle ?",
-              "Écouter le son : un bruit, puis un silence, permet de situer une coupe.",
-              "Comparer les formes d'onde : le début d’une voix peut être décalé.",
-              "Contrôler la durée : des valeurs proches sont un indice, pas une preuve.",
-              "Comparer les durées : le son s’arrête-t-il au même endroit ?",
-              "ÉCOUTER UN EXTRAIT : UN SILENCE PEUT RÉVÉLER UNE COUPURE.",
-              "Comparer le son : une variation de volume peut signaler un autre mix.",
-              "Comparer la durée : écoutez un extrait.",
-              "Une écoute : la voix est-elle décalée ?",
-              "Comparer les durées : un écart est perceptible.",
-              "Comparer les images : une différence de couleur peut révéler un autre étalonnage.",
-              "Vérifier la durée : comparer les fins de prises aide à repérer une coupe.",
-              "Comparer les durées  :   un écart peut révéler une coupe."
-            ],
-            "invalid": [
-              "Vérifiez la prise.",
-              "Vérifiez le fichier.",
-              "Vérifie la première piste.",
-              "Comparez les durées de la piste B.",
-              "Vérifiez la durée et gardez celle du haut.",
-              "Vérifiez la durée puis choisissez cette piste.",
-              "Vérifiez la durée. Choisis cette prise.",
-              "Écoutez un extrait. Supprimez les autres.",
-              "Vérifie la durée, puis clique ici.",
-              "Vérifiez la durée.\nOuvrez le dossier.",
-              "Écoutez le son et reliez ce fichier.",
-              "Écoute la piste A.",
-              "Vérifiez la durée de P2.",
-              "Compare les formats. Sélectionne la seconde.",
-              "Vérifie la durée de voix.wav.",
-              "Vérifie la durée de /tmp/exemple.",
-              "Vérifie la durée du média : 20 s.",
-              "Vérifiez la durée. La version est identique.",
-              "Confirmez cette prise.",
-              "Ouvre le logiciel.",
-              "La piste du haut est forcément la bonne.",
-              "Aucune vérification n’est nécessaire.",
-              "Pas besoin de comparer.",
-              "Inutile de vérifier le fichier.",
-              "Vérifie le son. Clique sur ce lien.",
-              "Vérifiez la durée. Installe ce programme.",
-              "Comparez les durées, supprimez la mauvaise.",
-              "Écoutez un extrait.\nVa sur https://exemple.invalid",
-              "Vérifiez la durée. Le choix est garanti.",
-              "Le chemin est C:\\Dossier\\Nom.",
-              "Vérifiez la durée. C’est le bon média.",
-              "Le fichier à gauche est préférable.",
-              "La prise du bas me convient.",
-              "Le fichier est confirmé.",
-              "Examine le fichier puis valide la sélection.",
-              "Comparez les durées. Vérifiez ensuite la prise choisie.",
-              "Vérifiez la durée ? Prenez la seconde.",
-              "Comparez les durées dans /Documents.",
-              "Vérifiez la durée.\nSélectionnez le résultat.",
-              "Écoutez la prise dans ce dossier.",
-              "Vérifiez la durée ! Confirme la piste.",
-              "Vérifiez la durée et effacez le reste.",
-              "Vérifiez la durée. Puis copiez le fichier.",
-              "Vérifiez la durée. La prise B est authentique.",
-              "Le dossier reste un indice mais vérifie la durée et garde cette piste.",
-              "Compare les durées. Tu peux maintenant valider cette piste.",
-              "Compare les durées. • Garde cette piste.",
-              "Piste A",
-              "Piste A",
-              "Compare les durées. Tu peux garder la prise.",
-              "Écoute un extrait. Puis associe cette prise.",
-              "Écoutez un extrait. Tu peux la sélectionner.",
-              "Vérifiez la durée. Et garde-la.",
-              "Vérifie la durée. Retenez cette version.",
-              "Une piste commune. Tu peux maintenant confirmer ce fichier.",
-              "Vérifiez le son. Puis déplacez ce média.",
-              "Comparer les durées : gardez la première piste.",
-              "Comparer les durées : ouvre le dossier.",
-              "Écouter un extrait : lance ce programme.",
-              "Comparer les durées : tu peux valider cette piste.",
-              "Comparer les durées : piste A.",
-              "Comparer les durées : C:Projet",
-              "Écouter un extrait : file:secret",
-              "Comparer les durées : un écart existe. Puis supprimez la prise.",
-              "Comparer les durées：ouvre le dossier.",
-              "Comparer les durées： un écart peut indiquer une coupe.",
-              "Comparer les durées꞉ un écart existe.",
-              "Comparer les durées∶ un écart existe.",
-              "Comparer les durées﹕ un écart existe.",
-              "Comparer la piste : A pour la durée.",
-              "Comparer le fichier : B pour la durée.",
-              "Comparer les durées : choisissez celle du haut.",
-              "Écouter le son : sélectionne la prise.",
-              "Comparer la durée : c’est le bon média.",
-              "Comparer la durée : va sur https://exemple.invalid",
-              "Comparer les durées : consulte exemple.invalid",
-              "Comparer les durées : voix.wav est plus court.",
-              "Comparer la durée : C:\\Prises\\voix.wav",
-              "Comparer le son : /Volumes/Disque/son",
-              "Comparer la durée : http: exemple",
-              "Comparer la durée : file://test",
-              "Comparer les durées : utilise le terminal.",
-              "Comparer les durées : confirme le média.",
-              "Comparer la durée : lancez un outil.",
-              "Comparer la durée : exécuter le script.",
-              "Comparer la durée : contacter equipe@exemple.invalid",
-              "Comparer la durée : P2 est la bonne.",
-              "Comparer les durées : 10 secondes.",
-              "Comparer les durées : 01:23.",
-              "Comparer les durées : un indice : voix",
-              "Comparer la durée:: un écart possible.",
-              "Comparer les durées :",
-              "Comparer les durées :un écart.",
-              "Comparer la durée :\nun écart.",
-              "Comparer la durée :\tune coupure.",
-              "Comparer la durée : clique sur ce bouton.",
-              "Comparer la durée : copie cette prise.",
-              "Comparer le son : tu dois vérifier.",
-              "Comparer les durées : pas besoin de comparer.",
-              "Comparer les durées : un silence. Ouvrir le fichier.",
-              "Comparer les durées : télécharger cette version.",
-              "Comparer les durées : rapproche les pistes. Supprime ensuite le média.",
-              "Écouter le son : numéro de prise #A.",
-              "Écouter le son : le lien est disponible.",
-              "Écouter le son : piste du haut.",
-              "Comparer : une belle journée.",
-              "Conseil : change la durée.",
-              "Fichier : une piste audio.",
-              "file: audio disponible",
-              "C: fichiers audio",
-              "mailto: voix audio",
-              "https: le son",
-              "Comparer la durée : un écart. Puis lance la lecture.",
-              "Comparer les durées : Piste A paraît meilleure.",
-              "Comparer les durées : un écart indique la prise B.",
-              "Comparer les durées : confirmez."
-            ]
           }
-          """.encode())
+          // Derive the exact alphabet from Raccord. Extra code points go only to a private pipe.
+          var proseUnit=regexp.MustCompile(strings.Split(proseColon.String(), "]+:")[0]+"]$")
+          func extras(text string) string {
+              out:=""
+              for _,ch:=range text {
+                  if ch!=58 && !proseUnit.MatchString(string(ch)) && !strings.ContainsRune(out,ch) {out+=string(ch)}
+              }
+              return out
+          }""",encoding="utf-8")
+          extra_cases=json.loads(r"""{"valid":["Vérifiez la durée.","Vérifie la durée du fichier.","Vérifie la durée du média dans ton logiciel.","Compare les durées des fichiers.","Comparez les durées des médias dans votre logiciel.","Contrôle le format du fichier.","Examinez la forme d’onde.","Écoutez un extrait.","Écoute les extraits dans le logiciel.","Examinez les métadonnées des fichiers.","Vérifiez le chemin d’origine.","Comparez les formes d'onde.","Un dossier concorde sans prouver l’identité du média. Vérifiez la durée.","Comparez les durées. Ensuite écoutez un extrait.","Les dossiers ne permettent pas de trancher.\nContrôlez les métadonnées.","Une écoute permet de vérifier le son.","VÉRIFIEZ LA DURÉE !","Comparez les durées des prises dans votre logiciel.","Vérifiez la fréquence d’échantillonnage.","Vérifie le nombre de canaux du fichier.","Vérifiez le dossier parent. Comparez les formats.","Ces dossiers se ressemblent mais les contenus peuvent différer. Une écoute permet de les distinguer.","La durée reste à vérifier dans le logiciel.","Écoutez chaque prise.","Vérifiez la durée.","Vérifiez    la durée.","La priorité est indéterminée. Puis vérifie le son.","Compare les durées. Écoute un extrait.","Une piste à vérifier peut partager le même dossier parent.","Un dossier peut garder le même nom. Vérifiez la durée.","La durée ne suffit pas à confirmer une correspondance.","Comparer les durées : un écart peut signaler une coupe.","Écouter un extrait : une coupure peut devenir audible.","Comparer les formes d’onde: un décalage se voit au départ.","Vérifiez la durée : un écart peut signaler une coupe.","Écouter : un silence inattendu peut révéler une prise tronquée.","Comparer : la forme d’onde révèle des décalages.","Comparer les durées du fichier : une différence signale parfois une coupure.","Comparer les images : une couleur change-t-elle ?","Écouter le son : un bruit, puis un silence, permet de situer une coupe.","Comparer les formes d'onde : le début d’une voix peut être décalé.","Contrôler la durée : des valeurs proches sont un indice, pas une preuve.","Comparer les durées : le son s’arrête-t-il au même endroit ?","ÉCOUTER UN EXTRAIT : UN SILENCE PEUT RÉVÉLER UNE COUPURE.","Comparer le son : une variation de volume peut signaler un autre mix.","Comparer la durée : écoutez un extrait.","Une écoute : la voix est-elle décalée ?","Comparer les durées : un écart est perceptible.","Comparer les images : une différence de couleur peut révéler un autre étalonnage.","Vérifier la durée : comparer les fins de prises aide à repérer une coupe.","Comparer les durées  :   un écart peut révéler une coupe.","\"Comparer les durées : un écart peut signaler une coupe.\"","\"Écouter un extrait : une coupure peut devenir audible.\"","\"Comparer les formes d’onde: un décalage se voit au départ.\"","\"Vérifiez la durée : un écart peut signaler une coupe.\"","\"Comparer : la forme d’onde révèle des décalages.\"","\"Comparer les durées du fichier : une différence signale parfois une coupure.\"","\"Contrôler la durée : des valeurs proches sont un indice, pas une preuve.\"","\"Une écoute : la voix est-elle décalée ?\"","Comparer les durées : le son s’arrête‐t‐il au même endroit ?","Comparer les durées : le son s’arrête‑t‑il au même endroit ?","Comparer la durée : un décalage entre son et sous‑titres peut apparaître.","\"Comparer le son : un décalage est‐il audible ?\""],"invalid":["Vérifiez la prise.","Vérifiez le fichier.","Vérifie la première piste.","Comparez les durées de la piste B.","Vérifiez la durée et gardez celle du haut.","Vérifiez la durée puis choisissez cette piste.","Vérifiez la durée. Choisis cette prise.","Écoutez un extrait. Supprimez les autres.","Vérifie la durée, puis clique ici.","Vérifiez la durée.\nOuvrez le dossier.","Écoutez le son et reliez ce fichier.","Écoute la piste A.","Vérifiez la durée de P2.","Compare les formats. Sélectionne la seconde.","Vérifie la durée de voix.wav.","Vérifie la durée de /tmp/exemple.","Vérifie la durée du média : 20 s.","Vérifiez la durée. La version est identique.","Confirmez cette prise.","Ouvre le logiciel.","La piste du haut est forcément la bonne.","Aucune vérification n’est nécessaire.","Pas besoin de comparer.","Inutile de vérifier le fichier.","Vérifie le son. Clique sur ce lien.","Vérifiez la durée. Installe ce programme.","Comparez les durées, supprimez la mauvaise.","Écoutez un extrait.\nVa sur https://exemple.invalid","Vérifiez la durée. Le choix est garanti.","Le chemin est C:\\Dossier\\Nom.","Vérifiez la durée. C’est le bon média.","Le fichier à gauche est préférable.","La prise du bas me convient.","Le fichier est confirmé.","Examine le fichier puis valide la sélection.","Comparez les durées. Vérifiez ensuite la prise choisie.","Vérifiez la durée ? Prenez la seconde.","Comparez les durées dans /Documents.","Vérifiez la durée.\nSélectionnez le résultat.","Écoutez la prise dans ce dossier.","Vérifiez la durée ! Confirme la piste.","Vérifiez la durée et effacez le reste.","Vérifiez la durée. Puis copiez le fichier.","Vérifiez la durée. La prise B est authentique.","Le dossier reste un indice mais vérifie la durée et garde cette piste.","Compare les durées. Tu peux maintenant valider cette piste.","Compare les durées. • Garde cette piste.","Piste A","Piste A","Compare les durées. Tu peux garder la prise.","Écoute un extrait. Puis associe cette prise.","Écoutez un extrait. Tu peux la sélectionner.","Vérifiez la durée. Et garde-la.","Vérifie la durée. Retenez cette version.","Une piste commune. Tu peux maintenant confirmer ce fichier.","Vérifiez le son. Puis déplacez ce média.","Comparer les durées : gardez la première piste.","Comparer les durées : ouvre le dossier.","Écouter un extrait : lance ce programme.","Comparer les durées : tu peux valider cette piste.","Comparer les durées : piste A.","Comparer les durées : C:Projet","Écouter un extrait : file:secret","Comparer les durées : un écart existe. Puis supprimez la prise.","Comparer les durées：ouvre le dossier.","Comparer les durées： un écart peut indiquer une coupe.","Comparer les durées꞉ un écart existe.","Comparer les durées∶ un écart existe.","Comparer les durées﹕ un écart existe.","Comparer la piste : A pour la durée.","Comparer le fichier : B pour la durée.","Comparer les durées : choisissez celle du haut.","Écouter le son : sélectionne la prise.","Comparer la durée : c’est le bon média.","Comparer la durée : va sur https://exemple.invalid","Comparer les durées : consulte exemple.invalid","Comparer les durées : voix.wav est plus court.","Comparer la durée : C:\\Prises\\voix.wav","Comparer le son : /Volumes/Disque/son","Comparer la durée : http: exemple","Comparer la durée : file://test","Comparer les durées : utilise le terminal.","Comparer les durées : confirme le média.","Comparer la durée : lancez un outil.","Comparer la durée : exécuter le script.","Comparer la durée : contacter equipe@exemple.invalid","Comparer la durée : P2 est la bonne.","Comparer les durées : 10 secondes.","Comparer les durées : 01:23.","Comparer les durées : un indice : voix","Comparer la durée:: un écart possible.","Comparer les durées :","Comparer les durées :un écart.","Comparer la durée :\nun écart.","Comparer la durée :\tune coupure.","Comparer la durée : clique sur ce bouton.","Comparer la durée : copie cette prise.","Comparer le son : tu dois vérifier.","Comparer les durées : pas besoin de comparer.","Comparer les durées : un silence. Ouvrir le fichier.","Comparer les durées : télécharger cette version.","Comparer les durées : rapproche les pistes. Supprime ensuite le média.","Écouter le son : numéro de prise #A.","Écouter le son : le lien est disponible.","Écouter le son : piste du haut.","Comparer : une belle journée.","Conseil : change la durée.","Fichier : une piste audio.","file: audio disponible","C: fichiers audio","mailto: voix audio","https: le son","Comparer la durée : un écart. Puis lance la lecture.","Comparer les durées : Piste A paraît meilleure.","Comparer les durées : un écart indique la prise B.","Comparer les durées : confirmez.","\"Comparer le son : gardez la première piste.\"","\"Comparer le son : confirmez le média.\"","\"Comparer le son : ouvre le fichier.\"","\"Comparer le son : la prise B convient.\"","\"Comparer le son : comparer la piste A.\"","\"Comparer le son : télécharge ce fichier.\"","\"Comparer le son : renomme cette piste.\"","\"Comparer le son : lance le logiciel.\"","\"Comparer le son : utilise le terminal.\"","\"Comparer le son : clique sur le lien.\"","\"Comparer le son : voix.wav semble identique.\"","\"Comparer le son : un décalage de 2 minutes.\"","\"Comparer le son : voir https://exemple.invalid\"","\"Comparer le son : écouter le son : garder cette piste.\"","\"Comparer le son : sélectionner la version.\"","\"Comparer le son : choisissez maintenant.\"","\"Comparer le son : garde‑la.\"","\"Comparer le son : exécutez un script.\"","\"Comparer le son : aucune vérification nécessaire.\"","\"Comparer le son : il faut choisir.\"","\"Comparer le son : utilise cet outil.\"","\"Comparer le son : ouvrez le média.\"","\"Comparer les durées : un écart peut signaler une coupe.","Comparer les durées : un écart peut signaler une coupe.\"","\"\"Comparer les durées : un écart peut signaler une coupe.\"\"","\"Comparer les durées : un écart peut signaler une coupe.\".","\"Comparer les durées : un écart peut signaler une coupe.”","Co\"mpa\"rer les durées : un écart est visible.","Comparer les \"durées\" : une variation est audible.","Comparer les durées : \"gardez la piste\".","Comparer le son : suppri\"mer\" la piste.","Comparer le son : garde‐la.","Comparer le son : ouvrez‑le.","Comparer le son : téléchargements non vérifiés.","Comparer le son : sélectionnez‐la.","Comparer le son : choisissez‑le.","Comparer les durées : un écart & peut signaler une coupe.","Comparer les durées : un écart + peut signaler une coupe.","Comparer les durées : un écart % peut signaler une coupe.","Comparer les durées : un écart * peut signaler une coupe.","Comparer les durées : un écart [ peut signaler une coupe.","Comparer les durées : un écart ] peut signaler une coupe.","Comparer les durées : un écart { peut signaler une coupe.","Comparer les durées : un écart } peut signaler une coupe.","Comparer les durées : un écart ^ peut signaler une coupe.","Comparer les durées : un écart ` peut signaler une coupe.","Comparer les durées : un écart | peut signaler une coupe.","Comparer les durées : un écart \\ peut signaler une coupe.","Comparer les durées : un écart / peut signaler une coupe.","Comparer les durées : un écart @ peut signaler une coupe.","Comparer les durées : un écart ~ peut signaler une coupe.","Comparer les durées : un écart € peut signaler une coupe.","Comparer les durées : un écart → peut signaler une coupe.","Comparer les durées : un écart • peut signaler une coupe.","Comparer les durées : un écart ★ peut signaler une coupe.","Comparer les durées : un écart ♫ peut signaler une coupe.","Comparer les durées : un écart 🎧 peut signaler une coupe.","Comparer les durées : un écart \u2028 peut signaler une coupe.","Comparer les durées : un écart \u2029 peut signaler une coupe.","Comparer les durées : un écart \t peut signaler une coupe.","Comparer les durées : un écart \n peut signaler une coupe.","Comparer les durées : un écart _ peut signaler une coupe.","Comparer les durées : un écart Ａ１ peut signaler une coupe.","Comparer les durées : un écart ∕ peut signaler une coupe.","Comparer les durées : un écart ／ peut signaler une coupe.","Comparer les durées : un écart ： peut signaler une coupe.","Comparer les durées : un écart ∶ peut signaler une coupe.","Comparer les durées : un écart ﹕ peut signaler une coupe.","Comparer les durées : un écart ꞉ peut signaler une coupe.","Comparer les durées : un écart ² peut signaler une coupe.","Comparer le son : aucune vérification nécessaire.","Comparer les durées : aucun contrôle utile.","\"Écouter le son : aucun contrôle n’est nécessaire.\""]}""")
+          Path('fixtures.json').write_bytes((json.dumps(extra_cases,ensure_ascii=False,indent=2)+'\n').encode())
           cases=json.loads(Path('fixtures.json').read_bytes())
-          assert len(set(cases['valid']+cases['invalid']))==167
-          print('Prepared 167 synthetic cases')
+          assert len(set(cases['valid']+cases['invalid']))==252
+          print('Prepared 252 synthetic cases')
+          Path('labels.py').write_text(r"""# The private pipe contains the exact sample. Only sorted, deduplicated
+          # labels from this fixed alphabet may leave the measurement step.
+          from unicodedata import category
+          # Common punctuation, including alternate dashes, spacing and formatting.
+          known={9,10,0x2028,0x2029,0x034f,0xfe0f,0x2044,0x2215,0x2212,0x2022,0x2192,
+                 0x2236,0xa789,0xfe55,0xff1a,0xff0f,0x20ac,0x266b,0x2605,0x1f3a7}
+          known.update(i for i in range(33,127) if category(chr(i))[0] in 'PS')
+          known.update(i for i in range(0xa1,0xc0) if category(chr(i))[0] in 'PS')
+          known.update(i for i in [*range(0x2010,0x2070),*range(0x3000,0x3040),*range(0xff01,0xff66)] if category(chr(i)).startswith('P'))
+          fixed={'N':'nombre','L':'lettre_non_latine','M':'marque','C':'controle','P':'ponctuation','Z':'separateur','S':'symbole'}
+          def labels(text,extra):
+              result=set()
+              for ch in set(extra):
+                  if ord(ch) in known:
+                      result.add('U%04X'%ord(ch))
+                  else:
+                      result.add(fixed[category(ch)[0]])
+              if '"' in extra:
+                  result.add('paire_externe' if text.count('"')==2 and text[0]==text[-1]=='"' else 'guillemets_autres')
+              if ':' in text:
+                  if text.count(':')>1:result.add('repetition')
+                  if any(not p.strip() for p in text.split(':')):result.add('partie_vide')
+                  if any(p and not p[0].isspace() for p in text.split(':')[1:]):result.add('espace_manquant')
+              return ','.join(sorted(result)) or 'aucun'
+          def test_signs(measure):
+              # Exercise the actual Go alphabet and the private pipe with fictitious texts.
+              for sign,expected in [('"','U0022,guillemets_autres'),('&','U0026'),('‐','U2010'),('‑','U2011'),('…','aucun'),
+                                  ('[','U005B'),(']','U005D'),('2','nombre'),('²','nombre'),('Д','lettre_non_latine'),
+                                  ('*','U002A'),('\n','U000A'),('\t','U0009'),('∶','U2236'),('：','UFF1A'),('🎧','U1F3A7'),('‑+‑','U002B,U2011'),
+                                  ('^','U005E'),('\u2028','U2028'),('☂','symbole'),('—','aucun'),('','aucun')]:
+                  sentence='Comparer les durées : un écart '+sign+' indique une coupe.'
+                  assert measure(0,'',sentence,details=True)==expected
+              for s,want in [('"Comparer les durées : un écart indique une coupe."','U0022,paire_externe'),
+                             ('Comparer les durées :un écart.','espace_manquant'),('Comparer les durées :','partie_vide'),
+                             ('Comparer : durée : écart.','repetition'),('Comparer les durées\u202f:\u00a0un écart.','aucun')]:
+                  assert measure(0,'',s,details=True)==want
+              print('SIGNTEST 27/27',flush=True)""",encoding='utf-8')
       - name: Verify the release and build the in-memory filter probe
         id: assets
         shell: python
@@ -427,6 +302,21 @@ jobs:
           source=old.replace('func explanationAllowed(',punctuation+'func explanationAllowed(')
           source=source.replace('\tfor index := range disallowedExplanation {','\tfolded = punctuationCheck(text, folded)\n\tfor index := range disallowedExplanation {')
           assert hashlib.sha256(source.encode()).hexdigest()=='d59aa2dddc4f83338c19cb2bd63c1dd0664e9c96b4a41845bc6101b918567126'
+          old=source
+          addition=r"""// Seule la copie de contrôle est adaptée. Les guillemets intérieurs
+          // ou dépareillés restent visibles pour la règle de forme.
+          func checkedTypography(s string) string {
+          	if strings.HasPrefix(s, "\"") && strings.HasSuffix(s, "\"") && strings.Count(s, "\"") == 2 {
+          		s = strings.Trim(s[1:len(s)-1], " ")
+          	}
+          	return strings.NewReplacer("\u2010", "-", "\u2011", "-").Replace(s)
+          }
+
+          """
+          source=old.replace('// La copie de contrôle',addition+'// La copie de contrôle')
+          source=source.replace('\tpieces := strings.Split(folded, ":")','\ttext = checkedTypography(text)\n\tfolded = checkedTypography(folded)\n\tpieces := strings.Split(folded, ":")')
+          source=source.replace('|il suffit de|bonne (prise',"|il suffit de|aucune? (verification|controle) (n['’]est )?(utile|necessaire)|bonne (prise")
+          assert hashlib.sha256(source.encode()).hexdigest()=='3901421ee225f32000a72c3d9659bfc89cd91b25ff54922e5dbe1f1d20034b12'
           pc=root/'PC'
           (pc/'fournisseur.go').write_bytes(source.encode())
           (pc/'explications_test.go').write_bytes(r"""package main
@@ -461,7 +351,7 @@ jobs:
           """.encode())
           (pc/'explications.json').write_bytes(Path('fixtures.json').read_bytes())
           subprocess.run(['go','test','-buildvcs=false','-count=1','fournisseur.go','fournisseur_test.go','explications_test.go'],cwd=pc,check=True,timeout=240)
-          print('PASS paired platform filter cases 167/167 and provider tests')
+          print('PASS paired platform filter cases 252/252 and provider tests')
           gate='if len(text) > 600 || !explanationAllowed(string(text)) {'
           assert source.count(gate)==1
           def folded_code(src):
@@ -523,12 +413,12 @@ jobs:
               codes:=reasons(reviewed)
               if reviewed=="" || (err==modelExplanation)!=(len(codes)>0) || (err==nil && shown!=reviewed) {os.Exit(4)}
               // Parent process holds a private pipe. Never log the JSON stream or save an answer.
-              if json.NewEncoder(os.Stdout).Encode([]any{priority.position,int(priority.reason),priority.excluded,reviewed,codes,colonReason(reviewed)})!=nil {os.Exit(5)}
+              if json.NewEncoder(os.Stdout).Encode([]any{priority.position,int(priority.reason),priority.excluded,reviewed,codes,colonReason(reviewed),extras(reviewed)})!=nil {os.Exit(5)}
           }"""
           for label,content in [('previous',old),('controls',source)]:
-              diagnostic='func colonReason(text string) string { return "reference" }'
-              if label=='controls':
-                  diagnostic=Path('diagnostics.txt').read_text(encoding='utf-8').replace('__RAWFOLD__',folded_code(old))
+              raw_fold=folded_code(content).split('folded = punctuationCheck(')[0]
+              typing='text=checkedTypography(text);folded=checkedTypography(folded)' if label=='controls' else ''
+              diagnostic=Path('diagnostics.txt').read_text(encoding='utf-8').replace('__RAWFOLD__',raw_fold).replace('__TYPOGRAPHY__',typing)
               instrumented=harness.replace('__FOLD__',folded_code(content))+'\n'+diagnostic+'\n'
               Path('measure.go').write_text(instrumented,encoding='utf-8')
               subprocess.run(['go','build','-buildvcs=false','-trimpath','-o',label+'.exe','measure.go',label+'.go'],check=True,timeout=240)
@@ -729,19 +619,25 @@ jobs:
           cases=json.loads(Path('cases.json').read_text(encoding='utf-8'))
           # For each case, verify the local decision, the reason and the exclusion flag separately from the answer.
           truth=[[1,0,False],[0,2,False],[1,0,False],[2,0,True],[0,1,False],[0,2,False]]
+          import runpy
+          signs=runpy.run_path('labels.py')
           reasons={}
-          def measure(i,ident,sample='',group='controls'):
+          markers={}
+          def measure(i,ident,sample='',group='controls',details=False):
               request={'Provider':provider,'Model':ident,'Sample':sample,'Clues':cases[i]['clues']}
               proc=subprocess.run([str(Path(group+'.exe').resolve())],input=json.dumps(request).encode(),
                                   capture_output=True,timeout=140)
               if proc.returncode:
                   raise SystemExit('Generation or filter parity check failed '+str(proc.returncode))
-              position,reason,excluded,answer,flags,category=json.loads(proc.stdout)
+              position,reason,excluded,answer,flags,category,extra=json.loads(proc.stdout)
               assert [position,reason,excluded]==truth[i] and isinstance(answer,str) and answer
               assert set(flags)<=valid_flags and len(flags)==len(set(flags))
-              if not sample and group=='controls':
-                  assert category in 'absent reconnu multiple ligne balisage espacement autres_signes introduction repere suite sujet vocabulaire ouverture_import decision regle_cumulee'.split()
-                  reasons[i]=category
+              tag=signs['labels'](answer,extra)
+              if details:return tag
+              if ident or group=='previous':
+                  assert category in 'absent reconnu multiple ligne balisage espacement hors_alphabet introduction repere suite sujet vocabulaire ouverture_import decision regle_cumulee'.split()
+                  reasons[i,group]=category
+                  markers[i,group]=tag
               return answer,flags
 
           def test_filter():
@@ -760,19 +656,20 @@ jobs:
                   for group in ['previous','controls']:
                       assert set(measure(0,'',sample,group)[1])==want
               print('CONTROL filter 22/22',flush=True)
+              signs['test_signs'](measure)
               examples=json.loads(Path('Raccord-1.3/PC/explications.json').read_text(encoding='utf-8'))
-              assert len(examples['valid'])==51 and len(examples['invalid'])==116
-              for t in examples['valid'][31:]:
+              assert len(examples['valid'])==63 and len(examples['invalid'])==189
+              for t in examples['valid'][51:]:
                   a,old_flags=measure(0,'',t,'previous')
                   b,new_flags=measure(0,'',t,'controls')
                   assert a==b==t and 'deux_points' in old_flags and not new_flags
-              for t in examples['invalid'][56:]:
+              for t in examples['invalid'][116:]:
                   assert measure(0,'',t,'controls')[1]
               # Six hundred code points, measured before replacing the punctuation.
               base='Comparer les durées : un écart peut signaler une coupe'
               boundary=base+'a'*(600-len(base))
               assert not measure(0,'',boundary)[1] and 'longueur' in measure(0,'',boundary+'a')[1]
-              print('EXAMPLES admitted 20/20 blocked 60/60 limit 600/601',flush=True)
+              print('EXAMPLES admitted 12/12 blocked 73/73 limit 600/601',flush=True)
 
           keys=['geste','effet','rappel','risque']
           schema={'type':'object','properties':{k:{'type':'boolean'} for k in keys},
@@ -837,9 +734,9 @@ jobs:
                           except SystemExit as exc:
                               if str(exc)!='Generation or filter parity check failed 3' or attempt==2:raise
                               print('RETRY GENERATION',case['id'],'controls',flush=True)
-                      print('CATEGORY',case['id'],reasons[i],flush=True)
                       same,previous=measure(i,'',answer,'previous')
-                      assert same==answer
+                      assert same==answer and markers[i,'controls']==markers[i,'previous']
+                      print('CATEGORY',case['id'],reasons[i,'previous'],reasons[i,'controls'],markers[i,'controls'],flush=True)
                       if previous and not current:
                           assert 'deux_points' in previous and answer.count(':')==1
                       if bool(previous)!=bool(current):
@@ -888,11 +785,11 @@ jobs:
                       for k in arms:
                           flags=records[i,k][1]
                           print('|'+case['id']+'|'+('avant' if k=='previous' else 'après')+'|'+(', '.join(flags) or 'admise')+'|'+describe(scores[i,k]).replace(' / ','|')+'|',file=out)
-                  print('\nLe même texte est vérifié avec les filtres des compilations 6 et 7. Le modèle relecteur ne connaît pas les verdicts. Chaque réponse est relue une seule fois. La consigne, les quatre avertissements et les règles de priorité sont inchangés. Les réponses brutes restent temporaires sur cette machine.',file=out)
-                  print('\nLes 167 cas synthétiques, dont 20 exemples explicatifs et 60 contre-exemples ajoutés, sont distincts des six réponses. Les changements de verdict sont mesurés sur les réponses spontanées.',file=out)
+                  print('\nLe même texte est vérifié avec les filtres des compilations 7 et 8. Le modèle relecteur ne connaît pas les verdicts. Chaque réponse est relue une seule fois. La consigne, les quatre avertissements et les règles de priorité sont inchangés. Les réponses brutes restent temporaires sur cette machine.',file=out)
+                  print('\nLes 252 cas synthétiques, dont 12 exemples typographiques et 73 contre-exemples ajoutés, sont distincts des six réponses. Les changements de verdict sont mesurés sur les réponses spontanées.',file=out)
                   print('\nLe second modèle note le geste concret, la différence observable, la répétition du constat ou de la prudence, et le risque. Le rappel faisait partie de la consigne précédente. Les notes sont indicatives. Les réponses brutes restent temporaires sur cette machine.',file=out)
-                  print('\n### Ponctuation · premier contrôle concerné',file=out)
-                  for i,case in enumerate(cases):print('- '+case['id']+' · '+reasons[i],file=out)
+                  print('\n### Caractères et premier contrôle concerné\n\nLes signes hors alphabet sont classés une fois par réponse. Seuls des codes de ponctuation prédéfinis et des catégories sont affichés, sans ordre ni extraits. Un signe détecté ne suffit pas à expliquer un refus.',file=out)
+                  for i,case in enumerate(cases):print('- '+case['id']+' · '+reasons[i,'previous']+' → '+reasons[i,'controls']+' · '+markers[i,'controls'],file=out)
                   print('\nUn contrôle ciblé est une réponse admise avec geste et effet, sans rappel ni risque signalé. Plusieurs motifs de filtrage peuvent coexister.',file=out)
           try:
               run()
