@@ -144,10 +144,12 @@ enum LocalFiles {
         }
     }
 
+    static let projectExtensions = ["als", "txt", "rpp", "rpp-bak", "fcpxml"]
+
     static func readList(at url: URL) throws -> Data {
         try validateLocation(url, folder: false)
-        guard ["als", "txt", "rpp", "fcpxml"].contains(url.pathExtension.lowercased()) else {
-            throw Failure("Choisis un fichier ALS, RPP, FCPXML ou TXT.")
+        guard projectExtensions.contains(url.pathExtension.lowercased()) else {
+            throw Failure("Choisis un fichier ALS, RPP, RPP-BAK, FCPXML ou TXT.")
         }
         // O_EVTONLY vérifie le type sans lire le contenu ni ouvrir un tube.
         let probe = open(url.path, O_EVTONLY | O_NOFOLLOW_ANY | O_CLOEXEC | O_NONBLOCK)

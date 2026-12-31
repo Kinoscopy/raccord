@@ -103,6 +103,84 @@ struct ReaperTests {
         check(review.choose(nil, for: 0), "Retrait du choix")
         verify(1, [2, 1, 0], 0, .priority)
         check(review.chosen.isEmpty, "Retour à l’état initial")
+
+        let demo = try ReferenceReader.reaperDemo()
+        let disk = try ReferenceReader.readProject(data: data, extension: "RpP")
+        check(demo.paths == refs && demo.files.sorted() == files.sorted(), "Parité de l’exemple intégré et du kit")
+        check(demo.usage == disk.usage && disk.usage.count == 3, "Même contexte de pistes en mémoire et sur disque")
+        check(disk.usage[refs[1]] == "Piste 2 · Ambiance · 1 utilisation", "Contexte de la prise à comparer")
+        let backup = try ReferenceReader.readProject(data: Data(text.utf8), extension: "RpP-BaK")
+        check(backup.paths == parsed && backup.usage.count == parsed.count, "Sauvegarde avec BOM et CRLF")
+        check(backup.usage[parsed[0]] == "Piste 1 · 2 utilisations", "Source imbriquée et première piste sans nom")
+
+        func source(_ path: String) -> String {
+            "<SOURCE WAVE\nFILE \"\(path)\"\n>"
+        }
+        func item(_ path: String) -> String {
+            "<ITEM\n\(source(path))\n>"
+        }
+        let root = #"<REAPER_PROJECT 0.1 "7.0/win64" 1700000000"#
+        let mixed = """
+        \(root)
+          <NOTES
+            \(source("Projet.wav"))
+          >
+          <TRACK
+            NAME "Vide"
+          >
+          <TRACK
+            NAME "Prise témoin"
+            <FXCHAIN
+              \(source("Effet.wav"))
+            >
+            <ITEM
+              <NOTES
+                \(source("Annotation.wav"))
+              >
+              \(source("Son.wav"))
+            >
+            \(item("son.wav"))
+          >
+          <TRACK
+          >
+          <TRACK
+            NAME "Autre"
+            \(item("Son.wav"))
+            \(item("\\\\serveur\\partage\\son.wav"))
+            \(item("file://serveur/dossier/son.wav"))
+            \(item("https://example.invalid/son.wav"))
+          >
+          <TRACK
+            NAME "Voix\u{0007}test"
+            \(item("Voix.wav"))
+          >
+        >
+        """
+        let usage = try ReferenceReader.readProject(data: Data(mixed.utf8), extension: "rpp")
+        check(usage.paths == ["Son.wav", "son.wav", "Voix.wav"], "Casse préservée, effets, notes et réseau exclus")
+        check(usage.usage.count == 3, "Aucun contexte pour les références exclues")
+        check(usage.usage["Son.wav"] == "Piste 2 · Prise témoin · 2 utilisations", "Première piste conservée malgré les pistes vides")
+        check(usage.usage["son.wav"] == "Piste 2 · Prise témoin · 1 utilisation", "Comptage sensible à la casse")
+        let cleanName = usage.usage["Voix.wav"] ?? ""
+        check(cleanName.hasPrefix("Piste 5 · ") && cleanName.hasSuffix("1 utilisation") &&
+              cleanName.rangeOfCharacter(from: .controlCharacters) == nil, "Aucun caractère de contrôle dans le contexte")
+
+        func rejected(_ input: String, _ why: String) {
+            do {
+                _ = try ReferenceReader.readProject(data: Data(input.utf8), extension: "rpp")
+                fatalError(why)
+            } catch {
+                count += 1
+            }
+        }
+        rejected(project + "\n" + project, "Deux projets juxtaposés")
+        rejected(project.replacingOccurrences(of: "extra.wav", with: "extra\0.wav"), "Octet nul hors d’un média")
+        rejected(String(project.dropLast()), "Racine non refermée")
+        rejected("HORS_PROJET\n" + project, "Texte avant la racine")
+        rejected(project + "\n" + source("Intrus.wav"), "Source après la racine")
+        let nested = String(repeating: "<SOURCE SECTION\n", count: 130) + source("Fond.wav") +
+                     String(repeating: "\n>", count: 130)
+        rejected("\(root)\n<TRACK\n<ITEM\n\(nested)\n>\n>\n>", "Imbrication excessive")
         print("\(count) contrôles REAPER réussis • 3 références du kit • 4 cas de priorité et recalcul après retrait")
     }
 }

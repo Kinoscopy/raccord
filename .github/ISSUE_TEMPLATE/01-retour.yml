@@ -1,6 +1,6 @@
 name: Test de Raccord · Feedback
 description: Donne ton avis en moins d’une minute · Tell us what worked
-title: "[Raccord 1.3.1] Premier essai / First impression"
+title: "[Raccord 1.3.2] Premier essai / First impression"
 body:
   - type: markdown
     attributes:
@@ -25,7 +25,7 @@ body:
   - type: dropdown
     id: result
     attributes:
-      label: As-tu trouvé la piste à vérifier ? / Could you identify which file to check?
+      label: As-tu trouvé le fichier à vérifier ? / Could you identify which file to check?
       options:
         - "Oui / Yes"
         - "Indices insuffisants / Too little information"

@@ -25,10 +25,10 @@ section{padding:54px 0;border-top:1px solid var(--edge)}.badges{display:flex;fle
 <main>
 <header>
 <div>
-<div class="micro"><i></i>Mac et Windows · Raccord 1.3.1 · Bêta 1</div>
+<div class="micro"><i></i>Mac et Windows · Raccord 1.3.2 · Bêta 1</div>
 <h1>Deux fichiers.<span>La bonne prise.</span></h1>
 <p>Après un changement de disque, retrouve les médias de ton projet. Raccord compare les noms et les dossiers. Tu choisis la prise à reconnecter dans ton logiciel.</p>
-<div class="actions"><a class="main" href="#comparateur">Voir le comparateur</a><a href="https://github.com/Kinoscopy/raccord/releases/tag/v1.3.1-beta.1">Télécharger la bêta</a></div>
+<div class="actions"><a class="main" href="#comparateur">Voir le comparateur</a><a href="https://github.com/Kinoscopy/raccord/releases/tag/v1.3.2-beta.1">Télécharger la bêta</a><a href="https://github.com/Kinoscopy/raccord/releases/download/v1.3.2-beta.1/Raccord-1.3.2-Manuel.pdf">Manuel PDF</a></div>
 <div class="small">Apple Silicon · macOS 14 ou supérieur · Lecture seule</div>
 </div>
 <fieldset aria-label="Exemple fictif, sélectionne un dossier">
@@ -39,19 +39,20 @@ section{padding:54px 0;border-top:1px solid var(--edge)}.badges{display:flex;fle
 <div class="small" aria-live="polite"><b class="voix">Le dossier Voix correspond. Écoute cette prise avant de la retenir.</b><b class="mix">Même nom, mais dossier différent. Compare cette prise avec celle de Voix.</b> Formes d’onde illustratives. Raccord n’analyse pas le son.</div>
 </fieldset>
 </header>
-<section class="badges" aria-label="Formats de projet"><strong>Live 12 · .als expérimental</strong><span>REAPER · .rpp</span><span>Final Cut Pro · .fcpxml</span><span>Liste · .txt</span></section>
+<section class="badges" aria-label="Formats de projet"><strong>Live 12 · .als expérimental</strong><span>REAPER · .rpp et .rpp-bak</span><span>Final Cut Pro · .fcpxml</span><span>Liste · .txt</span></section>
 <section id="usage"><div class="micro">Sur ton ordinateur</div><h2>Du projet au bon dossier</h2>
 <div class="steps"><div><div class="num">01 / Références</div><h3>Choisis ton projet</h3><p>Raccord lit le fichier choisi et en extrait les références reconnues. Les anciens chemins restent du texte.</p></div>
 <div><div class="num">02 / Recherche</div><h3>Indique le nouveau dossier</h3><p>Les fichiers qui portent le même nom sont regroupés. Les sous-dossiers communs permettent de classer les pistes.</p></div>
 <div><div class="num">03 / Décision</div><h3>Vérifie la prise</h3><p>Affiche le fichier dans le Finder. Garde tes choix dans le bilan et rétablis toi-même les liens dans ton logiciel.</p></div></div></section>
-<section id="comparateur" class="split"><div><div class="micro">Raccord 1.3.1</div><h2>Quelle prise vérifier en premier ?</h2><p>Raccord écarte les pistes prises ailleurs et calcule une priorité à partir des dossiers communs. Si les indices manquent ou sont à égalité, il le dit. Raccord affiche un avertissement adapté au résultat. Pour 2 à 24 pistes, LM Studio ou Ollama peuvent expliquer un contrôle à faire. Le choix reste manuel.</p></div>
-<figure><a href="comparaison-1.3.1.png"><img alt="Deux pistes et une explication simulée" width="872" height="570" src="comparaison-1.3.1.png"></a><figcaption class="small">Priorité locale et explication simulée</figcaption></figure></section>
+<section id="comparateur" class="split"><div><div class="micro">Raccord 1.3.2</div><h2>Quelle prise vérifier en premier ?</h2><p>Raccord écarte les fichiers déjà retenus ailleurs et calcule une priorité à partir des dossiers communs. Si les indices manquent ou sont à égalité, il le dit. Raccord affiche un avertissement adapté au résultat. Pour 2 à 24 fichiers, LM Studio ou Ollama peuvent expliquer un contrôle à faire. Le choix reste manuel.</p></div>
+<figure><a href="comparaison-1.3.2.png"><img alt="Deux fichiers Ambiance.wav et la priorité de Raccord" width="872" height="570" src="comparaison-1.3.2.png"></a><figcaption class="small">Comparaison de deux prises dans la démo REAPER</figcaption></figure></section>
 <section id="essai" class="split">
 <div><div class="micro">Essai local</div><h2>Trois références fictives</h2>
-<p>Dans le <a href="https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-Exemples.zip">kit d’essai</a>, choisis <code>Demo-REAPER.rpp</code> ou <code>Demonstration.als</code> dans Raccord, puis le dossier <code>Medias</code>. Tu verras un nom unique, deux candidats pour un autre nom et un fichier absent.</p>
+<p>Choisis la démo REAPER et recherche « Piste 2 ». Sur Ambiance.wav, clique sur « Comparer ». Deux fichiers apparaissent. Le dossier Prise A correspond à la référence.</p>
+<p>Dans le <a href="https://github.com/Kinoscopy/raccord/releases/download/v1.3.2-beta.1/Raccord-1.3.2-Exemples.zip">kit d’essai</a>, choisis <code>Demo-REAPER.rpp</code> ou <code>Demonstration.als</code> dans Raccord, puis le dossier <code>Medias</code>. Tu verras un nom unique, deux candidats pour un autre nom et un fichier absent.</p>
 <p>L’extrait est destiné à Raccord uniquement. La lecture de sets Live 12 reste expérimentale et attend des essais avec de vrais sets.</p>
 <p>Avec les sources et les outils Swift pour Mac, lance <code>bash Verifier.sh</code> puis <code>bash Construire.sh</code>. L’application se trouve dans <code>.build/Raccord.app</code>. Signature locale, sans notarisation Apple.</p></div>
-<figure><a href="raccord-1.3.1.png"><img alt="Fenêtre de Raccord 1.3.1 en mode démonstration montrant les médias du projet fictif Les heures bleues" width="1110" height="790" src="raccord-1.3.1.png"></a><figcaption class="small">Aperçu de la démonstration intégrée · <a class="hint" href="raccord-1.3.1.png">Agrandir</a></figcaption></figure>
+<figure><a href="raccord-1.3.2.png"><img alt="Fenêtre de Raccord 1.3.2 en mode démonstration montrant les médias du projet fictif REAPER" width="1110" height="790" src="raccord-1.3.2.png"></a><figcaption class="small">Aperçu de la démonstration intégrée · <a class="hint" href="raccord-1.3.2.png">Agrandir</a></figcaption></figure>
 </section>
 <section id="questions"><div class="micro">Questions fréquentes</div><h2>Avant de commencer</h2>
 <details open><summary>Que devient mon projet ?</summary><p>Les choix restent en mémoire. Raccord ne réécrit pas le projet. Si tu demandes une explication, le moteur reçoit un constat sans chemins, scores ni numéros de piste. Un nom identique peut désigner deux prises différentes. Écoute-les dans ton logiciel avant toute reconnexion.</p></details>
@@ -60,5 +61,5 @@ section{padding:54px 0;border-top:1px solid var(--edge)}.badges{display:flex;fle
 <details><summary>Comment faire un retour utile ?</summary><p>Cette comparaison t’aiderait-elle à reprendre un projet ? Si tu fais un essai du logiciel, distingue ce que tu as vu dans la démonstration et ce que tu as essayé sur Mac ou Windows. Garde les projets et les chemins privés.</p></details>
 </section>
 </main>
-<footer><span>Raccord 1.3.1 · Projet indépendant pour Mac et Windows</span><a href="#haut">Haut de page ↑</a></footer>
+<footer><span>Raccord 1.3.2 · Projet indépendant pour Mac et Windows</span><a href="#haut">Haut de page ↑</a></footer>
 </body></html>

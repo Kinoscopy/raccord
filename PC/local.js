@@ -23,7 +23,7 @@
  window.RaccordLocal = Object.freeze({
    async models(provider){ return (await post('models',{provider})) || []; },
    async advise(provider,model,row,used=[]){
-     if (!Array.isArray(row.candidates) || row.candidates.length<2 || row.candidates.length>24) throw Error('Compare de 2 à 24 pistes.');
+     if (!Array.isArray(row.candidates) || row.candidates.length<2 || row.candidates.length>24) throw Error('Compare de 2 à 24 fichiers.');
      const clues = RaccordCore.clues(row, used);
      return await post('advise',{provider,model,clues});
    },

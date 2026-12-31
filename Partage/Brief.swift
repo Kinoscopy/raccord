@@ -28,7 +28,7 @@ struct ComparisonBrief: Codable, Equatable, Sendable {
             case .priority: return "Les dossiers concordent, mais le contenu du média reste à vérifier."
             case .tie: return "Les dossiers ne permettent pas de départager ces médias."
             case .none: return "Le nom du fichier seul ne permet pas de reconnaître le média."
-            case .unavailable: return "Aucune piste n’est disponible. Vérifie les associations déjà retenues."
+            case .unavailable: return "Aucun fichier n’est disponible. Vérifie les associations déjà retenues."
             }
         }
 
@@ -38,18 +38,18 @@ struct ComparisonBrief: Codable, Equatable, Sendable {
             switch reason {
             case .priority:
                 detail = same == 1
-                    ? "C’est la seule piste disponible dont le dossier parent porte le même nom que celui de la référence."
-                    : "Cette piste a le plus de dossiers communs avec la référence (\(same) de suite depuis le dossier parent)."
+                    ? "Seul ce fichier disponible se trouve dans un dossier du même nom que celui de la référence."
+                    : "Ce fichier a le plus de dossiers communs avec la référence (\(same) de suite depuis le dossier parent)."
             case .tie:
-                detail = "\(tied) pistes à égalité avec \(folders)."
+                detail = "\(tied) fichiers à égalité avec \(folders)."
             case .none:
-                detail = "Aucun dossier parent commun parmi les pistes disponibles."
+                detail = "Aucun dossier parent commun parmi les fichiers disponibles."
             case .unavailable:
-                return "Toutes les pistes sont déjà retenues pour d’autres médias."
+                return "Tous les fichiers sont déjà retenus pour d’autres médias."
             }
             if excluded == 0 { return detail }
-            return detail + (excluded == 1 ? " Une piste déjà retenue a été écartée." :
-                              " \(excluded) pistes déjà retenues ont été écartées.")
+            return detail + (excluded == 1 ? " Un fichier déjà retenu a été écarté." :
+                              " \(excluded) fichiers déjà retenus ont été écartés.")
         }
         // Seulement des phrases prédéfinies. Même la position et le score
         // de la meilleure piste restent inconnus du modèle.

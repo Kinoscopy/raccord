@@ -1,6 +1,30 @@
-# Contrôles de Raccord 1.3.1 · Compilation 8
+# Vérifications de Raccord
 
-La bêta publique 1 du 31 décembre 2026 complète les cas de ponctuation de `PC/explications.json`. La commande `bash Verifier.sh` sur Mac et les tests Go du dossier PC après assemblage utilisent les mêmes exemples. Les quatre exceptions sur les négations ont été étudiées à part et ne font pas partie de cette compilation.
+## 1.3.2 · Bêta publique 1 · Compilation 9 · Essais du 31 décembre 2026
+
+Tous les essais de cette compilation portent sur des données fictives. Les deux lecteurs ont accepté un projet texte de 8 Mio contenant 5 000 références et rejeté les essais à 8 Mio plus un octet, à 5 001 références distinctes et en UTF-8 invalide.
+
+| Composant | Résultat observé |
+| --- | --- |
+| Mac | 45 contrôles REAPER et 27 contrôles du parcours. 32 contrôles ALS et 16 du parcours Live réussis. |
+| Lecteur JavaScript | 25 contrôles REAPER, puis les quatre scénarios de priorité du test antérieur. |
+| WebKit hors écran | 77 contrôles du moteur dans chaque interface. 60 vérifications du parcours HTML et 79 de la page intégrée à Windows. |
+| Service Windows | 10 tests Go sur macOS avec moteurs simulés. Le démarrage et l’arrêt du service ont été vérifiés sur la boucle locale. |
+| Priorités | 37 440 combinaisons par implémentation en Swift, JavaScript et Go. |
+
+La recherche par première piste, l’absence du contexte dans le bilan et dans les indices transmis au modèle, l’annulation et les changements de démo ont été contrôlés. Les exécutables Windows x64 et ARM64 ont été compilés depuis macOS. Ces vérifications locales ne couvrent ni l’exécution des programmes sous Windows, ni l’ouverture dans REAPER, ni les réponses de modèles réels avec cette compilation.
+
+### Parcours à reproduire
+
+Ces points indiquent les résultats attendus. Les essais antérieurs de la 1.3.1 ne valident pas la compilation 9.
+
+- Comparer la [démo REAPER](../BETA.md) au kit sur Mac, Windows et HTML. Vérifier la priorité **Prise A** et le résultat indéterminé sur **Port au matin.wav** dans la démo Ableton.
+- Vérifier qu’un projet fictif UTF-8 de 8 Mio maximum donne les mêmes références sous les extensions `.rpp` et `.rpp-bak`. Examiner séparément le refus des sauvegardes multiprojets, du texte invalide et des fichiers trop volumineux.
+- Citer le même chemin dans deux sources de média sur deux pistes distinctes. Attendre une référence, deux utilisations et la première piste à l’écran. Vérifier l’absence de ces indications dans le bilan et dans la demande au modèle.
+
+# Historique de la bêta publique 1.3.1 · Compilation 8
+
+La bêta publique 1 du 31 décembre 2026 complète les cas de ponctuation de `PC/explications.json`. Les contrôles sur Mac et les tests Go du dossier PC après assemblage utilisent les mêmes exemples. Les quatre exceptions sur les négations ont été étudiées à part et ne font pas partie de cette compilation.
 
 ## Vérifier la répartition des rôles
 
@@ -44,17 +68,17 @@ Les dix scénarios du test de pertinence de la 1.2 donnent les décisions attend
 | 3 × | 1 | 1 | Indéterminé |
 | 2 × | 0 | | Indéterminé |
 
-Les vérifications Swift, JavaScript et Go couvrent séparément les mêmes 37 440 combinaisons de deux à cinq pistes, avec zéro à trois dossiers communs et deux états de réservation par piste. Elles vérifient la règle, sans évaluer l’identité réelle des médias ou la justesse d’un modèle.
+Les vérifications Swift, JavaScript et Go couvrent séparément les mêmes 37 440 combinaisons de deux à cinq fichiers, avec zéro à trois dossiers communs et deux états de réservation par fichier. Elles vérifient la règle, sans évaluer l’identité réelle des médias ou la justesse d’un modèle.
 
 ## Périmètre des essais complémentaires
 
 - **Mac Apple Silicon** — Les tests de `Verifier.sh` couvrent la lecture, le rapprochement, la session, la priorité et les échanges avec des moteurs simulés. Ils vérifient aussi un canal XPC anonyme et cinq routes de transport fictives.
-- **Service Windows** — Les tests Go couvrent notamment le chargement de la page, l’arrêt du service sur la boucle locale, l’exclusion de pistes, le refus d’indices incomplets, les réponses filtrées et les interfaces de LM Studio et Ollama simulées.
+- **Service Windows** — Les tests Go couvrent notamment le chargement de la page, l’arrêt du service sur la boucle locale, l’exclusion de fichiers, le refus d’indices incomplets, les réponses filtrées et les interfaces de LM Studio et Ollama simulées.
 - **WebKit hors écran** — La page autonome et la page Windows avec moteur simulé servent à vérifier la lecture et le parcours de comparaison. Le filtrage visuel doit conserver la priorité. Un autre choix manuel reste possible et une réponse arrivée après fermeture doit être ignorée.
 
 ## REAPER
 
-La suite Mac contrôle le lecteur REAPER sur les données du kit et des cas en mémoire. Le test JavaScript vérifie quatre situations à partir de références lues dans un projet fictif, dont un doublon déjà pris et une égalité. Les contrôles portent sur Raccord sans démarrer la station audio. Pour les répéter, utiliser la suite Mac ou la commande `node TestsWeb/reaper13.js` avec Node.js 22 ou ultérieur.
+La suite Mac contrôle le lecteur REAPER sur les données du kit et des cas en mémoire. Le test JavaScript vérifie quatre situations à partir de références lues dans un projet fictif, dont un doublon déjà pris et une égalité. Les contrôles portent sur Raccord sans démarrer la station audio.
 
 ## Limites
 

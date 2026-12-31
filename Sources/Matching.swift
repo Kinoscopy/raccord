@@ -128,7 +128,7 @@ struct Review {
             for row in rows {
                 lines.append("\n\(status(row).rawValue)  ·  \(row.original)")
                 if let path = chosen[row.id] { lines.append("    Choix   \(path)") }
-                else if row.state == .unique { lines.append("    Piste   \(row.candidates[0])") }
+                else if row.state == .unique { lines.append("    Fichier possible   \(row.candidates[0])") }
                 else if row.state == .check { lines.append("    \(row.candidates.count) possibilité(s) à vérifier") }
             }
         }

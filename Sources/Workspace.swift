@@ -36,6 +36,9 @@ final class Workspace: ObservableObject {
         case help, summary, candidates, local
         var id: String { rawValue }
     }
+    @Published private(set) var sessionID = UUID()
+    // Le contexte des pistes reste hors de Review et de ComparisonBrief.
+    private var trackUsage: [String: String] = [:]
     private var references: [String] = []
     private var root: Access?
     private var job: Task<Void, Never>?
@@ -43,13 +46,34 @@ final class Workspace: ObservableObject {
 
     var ableton: Bool { project.lowercased().hasSuffix(".als") }
 
+    var reaper: Bool {
+        let name = project.lowercased()
+        return name.hasSuffix(".rpp") || name.hasSuffix(".rpp-bak")
+    }
+
+    var activeUsage: String? {
+        guard let row = active else { return nil }
+        return trackUsage[row.original]
+    }
+
     var active: LinkRow? {
         guard let id = selected, review.rows.indices.contains(id) else { return nil }
         return review.rows[id]
     }
 
     private func refresh(reset: Bool = false) {
-        visible = review.matching(filter, query)
+        if trackUsage.isEmpty {
+            visible = review.matching(filter, query)
+        } else {
+            let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            let exact = term.range(of: #"(?i)^piste [0-9]+$"#, options: .regularExpression) != nil
+            visible = review.matching(filter, "").filter { row in
+                let usage = trackUsage[row.original] ?? ""
+                if exact { return usage.lowercased().hasPrefix(term.lowercased() + " · ") }
+                return term.isEmpty || row.original.localizedCaseInsensitiveContains(term)
+                    || usage.localizedCaseInsensitiveContains(term)
+            }
+        }
         if reset || !visible.contains(where: { $0.id == selected }) { selected = visible.first?.id }
         updateCandidates()
     }
@@ -68,7 +92,7 @@ final class Workspace: ObservableObject {
 
     func choose(_ path: String?) {
         guard let id = selected, review.choose(path, for: id) else {
-            failure = "Cette piste est déjà retenue pour un autre média."
+            failure = "Ce fichier est déjà retenu pour un autre média."
             return
         }
         refresh()
@@ -76,7 +100,10 @@ final class Workspace: ObservableObject {
 
     func reset(example: Bool) {
         stop()
+        sessionID = UUID()
+        message = nil
         root = nil
+        trackUsage = [:]
         references = []
         demo = example
         failure = nil
@@ -88,6 +115,27 @@ final class Workspace: ObservableObject {
         query = ""
         filter = nil
         refresh(reset: true)
+    }
+
+    func showReaperDemo() {
+        do {
+            let kit = try ReferenceReader.reaperDemo()
+            let rows = Matcher.rows(references: kit.paths, inventory: kit.files)
+            reset(example: false)
+            demo = true
+            project = "Demo-REAPER.rpp"
+            location = "Medias"
+            trackUsage = kit.usage
+            referenceCount = kit.paths.count
+            inventoryCount = kit.files.count
+            review = Review(rows: rows)
+            refresh(reset: true)
+            if let row = rows.first(where: { $0.name == "Ambiance.wav" }) {
+                selected = row.id
+            }
+        } catch {
+            failure = "Impossible de charger la démonstration REAPER intégrée."
+        }
     }
 
     func stop() {
@@ -102,7 +150,7 @@ final class Workspace: ObservableObject {
         let panel = NSOpenPanel()
         panel.message = folder
             ? "Choisis uniquement le dossier local de tes médias. Ses sous-dossiers seront aussi examinés."
-            : "Choisis un set Ableton Live 12 (.als), un projet REAPER (.rpp), un export Final Cut Pro (.fcpxml) ou une liste (.txt)."
+            : "Choisis un set Ableton Live 12 (.als), un projet REAPER (.rpp ou .rpp-bak), un export Final Cut Pro (.fcpxml) ou une liste (.txt)."
         panel.canChooseDirectories = folder
         panel.canChooseFiles = !folder
         panel.resolvesAliases = false
@@ -111,7 +159,7 @@ final class Workspace: ObservableObject {
         panel.showsHiddenFiles = false
         panel.treatsFilePackagesAsDirectories = false
         if !folder {
-            panel.allowedContentTypes = ["als", "txt", "rpp", "fcpxml"].compactMap { UTType(filenameExtension: $0) }
+            panel.allowedContentTypes = LocalFiles.projectExtensions.compactMap { UTType(filenameExtension: $0) }
         }
         panel.prompt = folder ? "Rechercher ici" : "Lire les références"
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -127,14 +175,15 @@ final class Workspace: ObservableObject {
         generation = token
         operation = folder ? "Recherche dans le dossier choisi…" : "Lecture des références…"
         let paths = references
-        let work = Task.detached(priority: .userInitiated) { () throws -> ([String], [LinkRow]) in
+        let work = Task.detached(priority: .userInitiated) { () throws -> ([String], [LinkRow], [String: String]) in
             if !folder {
                 let data = try LocalFiles.readList(at: item.url)
-                return (try ReferenceReader.read(data: data, extension: item.url.pathExtension), [])
+                let project = try ReferenceReader.readProject(data: data, extension: item.url.pathExtension)
+                return (project.paths, [], project.usage)
             }
             let inventory = try LocalFiles.inventory(at: item.url)
             try Task.checkCancellation()
-            return (inventory, Matcher.rows(references: paths, inventory: inventory))
+            return (inventory, Matcher.rows(references: paths, inventory: inventory), [:])
         }
         job = Task {
             let result = await withTaskCancellationHandler(operation: { await work.result },
@@ -143,10 +192,11 @@ final class Workspace: ObservableObject {
             operation = nil
             job = nil
             switch result {
-            case .success(let (items, rows)):
+            case .success(let (items, rows, usage)):
                 if !folder {
                     reset(example: false)
                     project = item.url.lastPathComponent
+                    trackUsage = usage
                     references = items
                     referenceCount = items.count
                 } else {

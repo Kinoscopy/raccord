@@ -1,31 +1,39 @@
-# Raccord 1.3.1 • Retrouver les fichiers d’un projet
+# Raccord 1.3.2 · Bêta publique 1 · Compilation 9
 
-Mac Apple Silicon et Intel, macOS 14 ou version ultérieure. L’application est signée localement. Elle ne bénéficie pas de la notarisation Apple. Si le système la bloque, garde les protections en place.
+[Télécharger Raccord 1.3.2](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.2-beta.1) · [Manuel illustré pour débuter (PDF)](https://github.com/Kinoscopy/raccord/releases/download/v1.3.2-beta.1/Raccord-1.3.2-Manuel.pdf)
+
+Ce guide décrit l’application pour macOS 14 ou ultérieur, Apple Silicon et Intel. [Windows x64, ARM64 et HTML hors ligne](../PC/LISEZ-MOI.md). L’application Mac est signée localement, sans notarisation Apple. Si le système la bloque, garde les protections en place.
 
 ## Commencer par un exemple
 
-Lance Raccord et clique sur **À départager**. Sélectionne **Interview 02.wav**, puis **Comparer**. La prise existe dans deux dossiers fictifs, Voix et Mix. Choisis Voix, puis **Retenir ce lien**. Le bouton **Bilan** résume tes décisions.
+Clique sur **Essayer REAPER**, sélectionne **Ambiance.wav** puis ouvre **Comparer**. Deux fichiers portent le même nom. Le projet cherche le dossier **Prise A**. Raccord te suggère de vérifier ce fichier en premier. Sélectionne un fichier puis clique sur **Retenir ce lien** pour essayer la sélection en mémoire, puis **Bilan** pour la consulter.
 
-Pour tester le lecteur, ouvre **Choisir un fichier…** et sélectionne [Demonstration.als](../Exemples/Demonstration.als), puis **Choisir un dossier…** et sélectionne [Medias](../Exemples/Medias). Ce fichier de démonstration a été créé pour Raccord uniquement. Ne l’ouvre pas dans Live.
+[Le kit d’essai](../Exemples/README.md) permet de refaire cette comparaison avec le projet fictif **Demo-REAPER.rpp** et le dossier **Medias**. Les exemples sont réservés au lecteur de Raccord. Passer à une démo remplace la recherche en cours.
 
-## REAPER
+## Lire un projet ou une sauvegarde REAPER
 
-Sélectionne un projet texte .rpp dans Raccord. Le lecteur repère les lignes FILE dans les blocs SOURCE, y compris les sources imbriquées. Il ne valide pas toute la structure du projet et ne remplace aucun média. Les anciens chemins ne sont pas ouverts.
+1. Dans Raccord, choisis un fichier `.rpp` ou `.rpp-bak` contenant **un seul projet REAPER en texte UTF-8 de 8 Mio maximum**. Une sauvegarde qui regroupe plusieurs versions sort de ce périmètre. [Types de fichiers dans le guide de REAPER, p. 28](https://www.reaper.fm/userguide/ReaperUserGuide734e.pdf#page=28)
+2. Choisis le dossier où se trouvent les médias. Sélectionne une référence pour voir la piste de sa première occurrence et le nombre d’utilisations du média.
+3. Vérifie les emplacements proposés. Raccord ne restaure aucune sauvegarde et ne modifie aucun lien dans le projet. La reconnexion se fait dans ton logiciel.
 
-Pour essayer sans projet personnel, ouvre [Demo-REAPER.rpp](../Exemples/Demo-REAPER.rpp) dans Raccord, choisis le dossier [Medias](../Exemples/Medias) et examine Ambiance.wav. Prise A est la priorité car le nom du dossier parent correspond. L’exemple sert uniquement au lecteur de Raccord.
+Recherche **Piste 2** pour isoler les médias dont la première occurrence se trouve sur la deuxième piste. Tu peux aussi saisir son nom. **P1** et **P2** désignent les fichiers proposés dans la comparaison.
+
+**Comment lire le compteur ?** Si deux éléments du projet citent le même chemin dans deux lignes `FILE` valides, le média apparaît avec deux utilisations, même si tu ne l’as jamais écouté. Le compteur est indépendant du nombre de fichiers trouvés. La première piste et le nombre d’utilisations restent à l’écran, hors du bilan même détaillé et des demandes au modèle.
+
+Le lecteur repère les lignes `FILE` directement dans les blocs `SOURCE` reconnus, y compris les sources imbriquées. Il ne valide pas toute la structure du projet et n’ouvre aucun ancien chemin. La comparaison fonctionne sans installer ni lancer REAPER et sans extension.
 
 ## Ableton Live 12
 
 1. Choisis une copie locale d’un set enregistré au format `.als`. Raccord ne lance pas Live. La lecture repose sur les références de médias reconnues dans le document et peut être incomplète.
 2. Choisis le dossier de la nouvelle bibliothèque, par exemple le dossier Samples du projet. Les sous-dossiers sont inclus. Un disque externe local convient si tu sélectionnes un dossier précis.
-3. Recherche le nom d’une prise. Vérifie les sous-dossiers et les éventuels doublons. Clique sur **Voir dans le Finder** pour retrouver la piste sélectionnée.
+3. Recherche le nom d’une prise. Vérifie les sous-dossiers et les éventuels doublons. Clique sur **Voir dans le Finder** pour retrouver le fichier sélectionné.
 4. Retourne dans le gestionnaire de fichiers de Live pour rétablir les liens et écouter le résultat. Avant de déplacer à nouveau le projet, consulte les fonctions de collecte des fichiers externes du [manuel Live 12](https://www.ableton.com/fr/live-manual/12/managing-files-and-sets/).
 
 Une piste MIDI sans échantillon ne produit pas de référence audio. Les plug-ins, préréglages et sons incorporés ne sont pas inventoriés comme des fichiers audio externes. L’import ALS recherche les chemins `Path` et, à défaut, `RelativePath` sous `SampleRef/FileRef`. Un fichier peut contenir des médias dont la structure diffère. Aucune installation d’Ableton ou de Final Cut n’est requise pour la comparaison.
 
 ## Autres entrées
 
-Les fichiers REAPER en texte (.rpp), les exports Final Cut Pro XML (.fcpxml) et les listes de chemins UTF-8 (.txt, un par ligne) restent disponibles. Les paquets .fcpxmld ne sont pas pris en charge. Pour les autres logiciels, prépare une liste TXT.
+Les exports Final Cut Pro XML (.fcpxml) et les listes de chemins UTF-8 (.txt, un par ligne) restent disponibles. Les paquets .fcpxmld ne sont pas pris en charge. Pour les autres logiciels, prépare une liste TXT.
 
 ## Lire les résultats
 
@@ -40,17 +48,17 @@ Le bilan complet se consulte en activant **Inclure les noms et chemins privés**
 
 ## Vérifier la priorité
 
-**Comparer** fait apparaître la proposition de Raccord dès qu’il y a plusieurs emplacements. Le calcul part du dossier contenant le média, puis remonte tant que les noms des dossiers concordent. Les pistes déjà retenues pour une autre référence sont écartées. En cas d’égalité en tête ou si aucun dossier ne correspond, Raccord affiche **Indéterminé**. Le filtre ne change ni les numéros ni la priorité.
+**Comparer** fait apparaître la proposition de Raccord dès qu’il y a plusieurs emplacements. Le calcul part du dossier contenant le média, puis remonte tant que les noms des dossiers concordent. Les fichiers déjà retenus pour une autre référence sont écartés. En cas d’égalité en tête ou si aucun dossier ne correspond, Raccord affiche **Indéterminé**. Le filtre ne change ni les numéros ni la priorité.
 
-Dans l’exemple, **Interview 02.wav** a une piste sous Voix et une autre sous Mix. Le projet attend Voix. La piste P1 est à examiner en premier. **Port au matin.wav** ne partage aucun dossier parent avec les pistes disponibles. Le résultat reste donc indéterminé. Dans les deux cas, écoute la prise dans ton logiciel avant de la retenir. On peut retenir un autre lien ou revenir sur son choix.
+Dans la démo Ableton Live 12, **Interview 02.wav** existe dans les dossiers Voix et Mix. Le projet attend Voix. Le fichier P1 est à examiner en premier. **Port au matin.wav** ne partage aucun dossier parent avec les fichiers disponibles. Le résultat reste donc indéterminé. Dans les deux cas, écoute la prise dans ton logiciel avant de la retenir. On peut retenir un autre lien ou revenir sur son choix.
 
-Avec ou sans modèle, Raccord affiche un avertissement adapté à la comparaison. Par exemple, pour **Interview 02.wav**, il rappelle que la ressemblance des dossiers ne suffit pas pour reconnaître la prise. Si toutes les pistes sont déjà retenues, il invite à vérifier les associations existantes.
+Avec ou sans modèle, Raccord affiche un avertissement adapté à la comparaison. Par exemple, pour **Interview 02.wav**, il rappelle que la ressemblance des dossiers ne suffit pas pour reconnaître la prise. Si tous les fichiers sont déjà retenus, il invite à vérifier les associations existantes.
 
 ## Demander comment vérifier un média
 
 1. Charge un modèle de conversation sur ce Mac et active le serveur local de LM Studio ou d’Ollama. Vérifie que les requêtes ne sont pas relayées à un autre appareil ou au cloud.
 2. Clique sur **Modèle local**, choisis le moteur puis **Actualiser** et sélectionne un modèle chargé. Le choix reste en mémoire.
-3. Pour 2 à 24 homonymes, **Comparer** montre les pistes et le sélecteur. Utilise **Voir la demande** pour lire le texte destiné au modèle. Clique sur **Expliquer les contrôles** pour demander une vérification concrète et une brève explication de la manière de la réaliser.
+3. Pour 2 à 24 homonymes, **Comparer** montre les fichiers proposés et le sélecteur. Utilise **Voir la demande** pour lire le texte destiné au modèle. Clique sur **Expliquer les contrôles** pour demander une vérification concrète et une brève explication de la manière de la réaliser.
 
 Par exemple, une suggestion peut t’indiquer comment comparer les durées dans ton logiciel de montage. Le modèle ne voit pas les médias et ne réalise pas le contrôle. Si sa réponse est écartée, la priorité et l’avertissement de Raccord restent visibles. La décision reste manuelle. [Fonctionnement du modèle local](Modeles-locaux.md)
 

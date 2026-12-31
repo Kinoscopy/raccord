@@ -24,6 +24,11 @@ struct RaccordApp: App {
                 Button("Choisir un dossier…") { model.load(folder: true) }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                     .disabled(model.project.isEmpty || model.demo || model.operation != nil || model.message != nil)
+                Divider()
+                Button("Démo Ableton Live 12") { model.reset(example: true) }
+                    .disabled(model.operation != nil || model.message != nil)
+                Button("Démo REAPER") { model.showReaperDemo() }
+                    .disabled(model.operation != nil || model.message != nil)
             }
             CommandGroup(replacing: .help) {
                 Button("Mode d’emploi de Raccord") { model.message = .help }

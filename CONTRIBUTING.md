@@ -4,4 +4,4 @@ Commence par le [kit de démonstration](Exemples/README.md). Pour tester ensuite
 
 Indique uniquement le système, le format, la version du logiciel, le nombre de références attendues et trouvées, et ce qui t’a aidé ou bloqué. Les réponses et pièces jointes sur GitHub sont publiques. Garde les projets, médias, chemins, journaux et captures privés.
 
-[Participer à la bêta](BETA.md)
+[Parcours de vérification de la bêta publique 1.3.2](BETA.md)

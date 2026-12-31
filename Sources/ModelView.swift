@@ -104,7 +104,7 @@ struct ModelView: View {
                 }
             } else {
                 Divider()
-                Text("Dans À départager, ouvre Comparer pour 2 à 24 pistes. Clique sur Expliquer les contrôles pour obtenir un conseil. Le modèle reste sélectionné pendant la session.")
+                Text("Dans À départager, ouvre Comparer pour 2 à 24 fichiers. Clique sur Expliquer les contrôles pour obtenir un conseil. Le modèle reste sélectionné pendant la session.")
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Le serveur choisi peut conserver des journaux ou relayer des demandes. Raccord ne modifie pas ses réglages.")
                     .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)

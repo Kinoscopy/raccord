@@ -34,5 +34,12 @@ struct Render {
         panel.dismiss()
         w.selected = 1
         try save(DetailSheet(model: w, page: .candidates, local: panel, still: true), as: "SansIndice")
+        panel.reset()
+        w.showReaperDemo()
+        guard w.demo, w.reaper, w.activeUsage != nil, w.comparison != nil else {
+            throw CocoaError(.coderInvalidValue)
+        }
+        try save(Dashboard(model: w, still: true).frame(width: 1110, height: 790), as: "Reaper")
+        try save(DetailSheet(model: w, page: .candidates, local: panel, still: true), as: "ReaperComparaison")
     }
 }

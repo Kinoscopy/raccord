@@ -1,6 +1,6 @@
 # Priorité, avertissement et contrôle du média
 
-La comparaison utilise les fichiers de même nom, casse et extension comprises. Raccord compte jusqu’à 32 dossiers consécutifs de même nom en remontant depuis le parent. L’ordre visuel conserve toutes les pistes. Une piste déjà retenue par une autre référence est exclue du calcul. La priorité s’affiche seulement en présence d’un maximum positif unique. Aucune piste n’est retenue sans confirmation.
+La comparaison utilise les fichiers de même nom, casse et extension comprises. Raccord compte jusqu’à 32 dossiers consécutifs de même nom en remontant depuis le parent. La liste montre aussi les fichiers déjà retenus pour une autre référence. Le calcul les exclut. La priorité s’affiche seulement en présence d’un maximum positif unique. Tu dois confirmer chaque choix.
 
 ## Ce que Raccord affiche sans IA
 
@@ -11,15 +11,17 @@ Raccord choisit la mise en garde qui correspond au résultat. Elle reste visible
 | Une priorité | Les dossiers concordent, mais le contenu du média reste à vérifier. |
 | Égalité en tête | Les dossiers ne permettent pas de départager ces médias. |
 | Aucun dossier parent commun | Le nom du fichier seul ne permet pas de reconnaître le média. |
-| Toutes les pistes déjà retenues | Aucune piste n’est disponible. Vérifie les associations déjà retenues. |
+| Tous les fichiers déjà retenus | Aucun fichier n’est disponible. Vérifie les associations déjà retenues. |
 
-Ces indications restent disponibles au-delà de 24 pistes. La version HTML autonome fonctionne sans connexion au modèle. Sur Mac et Windows, entre 2 et 24 pistes, le panneau de comparaison permet de demander une suggestion au modèle local.
+Ces indications restent disponibles au-delà de 24 fichiers. La version HTML autonome fonctionne sans connexion au modèle. Sur Mac et Windows, entre 2 et 24 fichiers, le panneau de comparaison permet de demander une suggestion au modèle local.
 
 ## Ce qui circule
 
+Pour REAPER, le nom de la première piste et le nombre d’utilisations de chaque média restent à l’écran. Ils sont exclus du bilan et des demandes au modèle.
+
 L’application envoie au service Raccord des couples composés d’un nombre de dossiers concordants et d’un indicateur de réservation. Sur Mac, ce service communique avec l’application par XPC. Sur Windows, il communique avec l’interface par une adresse locale temporaire. Le service recalcule le résultat avant de préparer la demande.
 
-Au clic sur **Expliquer les contrôles**, le moteur choisi reçoit son identifiant de modèle, un constat général, des consignes fixes et les réglages de génération. Le constat distingue une priorité, une égalité, l’absence d’indice ou l’absence de piste disponible. Il peut préciser que des pistes réservées sont exclues. Aucune liste, position, valeur de score, donnée audio, référence de fichier ou arborescence ne figure dans les messages.
+Au clic sur **Expliquer les contrôles**, le moteur choisi reçoit son identifiant de modèle, un constat général, des consignes fixes et les réglages de génération. Le constat distingue une priorité, une égalité, l’absence d’indice ou l’absence de fichier disponible. Il peut préciser que les fichiers déjà retenus sont exclus. Aucune liste, position, valeur de score, donnée audio, référence de fichier ou arborescence ne figure dans les messages.
 
 | Moteur | Adresse locale | Modèles chargés | Demande de conseil |
 | --- | --- | --- | --- |

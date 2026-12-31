@@ -1,4 +1,4 @@
-/* Raccord 1.3.1 — lecteur local. Le contenu des médias n’est jamais demandé. */
+/* Raccord 1.3.2 — lecteur local. Le contenu des médias n’est jamais demandé. */
 (() => {
   'use strict';
   const MiB = 1024 * 1024;
@@ -58,8 +58,9 @@
   }
 
   function readLines(text, reaper, add) {
-    const stack = [];
-    let lines = 0;
+    const stack = [], names = new Map(), uses = new Map();
+    let lines = 0, rootSeen = false, track = 0;
+    if (reaper && text.includes('\0')) fail(invalid);
     for (const [line] of text.matchAll(/[^\r\n]+/g)) {
       if (++lines > 500000) fail(large);
       if (!reaper) {
@@ -67,17 +68,46 @@
         continue;
       }
       const s = line.trim();
+      if (!s) continue;
+      const parent = stack.at(-1);
       if (s.startsWith('<')) {
         if (stack.length === 128) fail(large);
-        stack.push(/^<SOURCE(?:[ \t]|$)/.test(s));
+        const tag = s.split(/[ \t]/, 1)[0];
+        let block = 'other';
+        if (tag === '<REAPER_PROJECT') {
+          if (rootSeen || stack.length) fail(invalid);
+          rootSeen = true;
+          block = 'project';
+        } else if (!parent) fail(invalid);
+        else if (parent === 'project' && tag === '<TRACK') { track++; block = 'track'; }
+        else if (parent === 'track' && tag === '<ITEM') block = 'item';
+        else if (parent === 'item' && tag === '<TAKE') block = 'take';
+        else if (['item','take','source'].includes(parent) && tag === '<SOURCE') block = 'source';
+        stack.push(block);
       } else if (s === '>') {
         if (!stack.length) fail(invalid);
         stack.pop();
-      } else if (stack.at(-1) && /^FILE[ \t]/.test(s)) {
-        add(pathValue(unquote(s.slice(4).trim(), true)));
+      } else if (!stack.length) fail(invalid);
+      else if (parent === 'track' && /^NAME[ \t]/.test(s)) {
+        const name = unquote(s.slice(4).trim(), true);
+        if (name && name.length <= 512 && !unsafe.test(name) && utf8.encode(name).length <= 512) {
+          const chars = Array.from(name);
+          names.set(track, chars.length > 48 ? chars.slice(0, 47).join('') + '…' : name);
+        }
+      } else if (parent === 'source' && /^FILE[ \t]/.test(s)) {
+        const key = add(pathValue(unquote(s.slice(4).trim(), true)));
+        if (!key) continue;
+        if (!uses.has(key)) uses.set(key, {track, count:0});
+        uses.get(key).count++;
       }
     }
     if (stack.length) fail(invalid);
+    const usage = new Map();
+    for (const [key, ref] of uses) {
+      const label = names.has(ref.track) ? ' · ' + names.get(ref.track) : '';
+      usage.set(key, 'Piste ' + ref.track + label + ' · ' + ref.count + ' utilisation' + (ref.count > 1 ? 's' : ''));
+    }
+    return usage;
   }
 
   async function expand(bytes) {
@@ -162,9 +192,17 @@
     if (live && sets !== 1) fail(invalid);
   }
 
-  async function read(file) {
-    const ext = /\.(txt|rpp|fcpxml|als)$/i.exec(file?.name || '')?.[1].toLowerCase();
-    if (!ext) fail('Choisis un fichier ALS, RPP, FCPXML ou TXT.');
+  async function read(file) { return (await readProject(file)).paths; }
+
+  function reaperDemo() {
+    const project = "<REAPER_PROJECT 0.1 \"7.0/win64\" 1700000000\n  RIPPLE 0\n  TEMPO 120 4 4\n  <TRACK\n    NAME \"Signal\"\n    <ITEM\n      POSITION 0\n      LENGTH 0.1\n      <SOURCE WAVE\n        FILE \"Samples/Imported/Signal & témoin.wav\"\n      >\n    >\n  >\n  <TRACK\n    NAME \"Ambiance\"\n    <ITEM\n      POSITION 0\n      LENGTH 0.1\n      <SOURCE WAVE\n        FILE \"D:\\Film\\Prise A\\Ambiance.wav\"\n      >\n    >\n  >\n  <TRACK\n    NAME \"Voix\"\n    <ITEM\n      POSITION 0\n      LENGTH 0.1\n      <SOURCE WAVE\n        FILE \"Dialogues/Voix absente.wav\"\n      >\n    >\n  >\n>";
+    return {...parseProject(project, 'rpp'),
+      files:['Samples/Imported/Signal & témoin.wav', 'Prise A/Ambiance.wav', 'Prise B/Ambiance.wav']};
+  }
+
+  async function readProject(file) {
+    const ext = /\.(txt|rpp|rpp-bak|fcpxml|als)$/i.exec(file?.name || '')?.[1].toLowerCase();
+    if (!ext) fail('Choisis un fichier ALS, RPP, RPP-BAK, FCPXML ou TXT.');
     if (file.size > 8 * MiB) fail('Le fichier dépasse la limite de 8 Mio.');
     let bytes;
     try { bytes = new Uint8Array(await file.arrayBuffer()); }
@@ -174,18 +212,24 @@
     let text;
     try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
     catch { fail('Le fichier doit être encodé en UTF-8.'); }
+    return parseProject(text, ext);
+  }
+
+  function parseProject(text, ext) {
     const paths = new Map();
     function add(path) {
       if (!path) return;
       const key = nfc(path);
-      if (paths.has(key)) return;
+      if (paths.has(key)) return paths.get(key);
       if (paths.size >= 5000) fail(tooMany);
       paths.set(key, path);
+      return path;
     }
+    let usage = new Map();
     if (ext === 'als' || ext === 'fcpxml') readXML(text, ext === 'als', add);
-    else readLines(text, ext === 'rpp', add);
+    else usage = readLines(text, ext === 'rpp' || ext === 'rpp-bak', add);
     if (!paths.size) fail(noFiles);
-    return Array.from(paths.values());
+    return {paths:Array.from(paths.values()), usage};
   }
 
   // Le navigateur fournit des noms relatifs et n’expose pas toutes les métadonnées du système.
@@ -256,7 +300,7 @@
       case 'priority': return 'Les dossiers concordent, mais le contenu du média reste à vérifier.';
       case 'tie': return 'Les dossiers ne permettent pas de départager ces médias.';
       case 'none': return 'Le nom du fichier seul ne permet pas de reconnaître le média.';
-      case 'unavailable': return 'Aucune piste n’est disponible. Vérifie les associations déjà retenues.';
+      case 'unavailable': return 'Aucun fichier n’est disponible. Vérifie les associations déjà retenues.';
       default: return '';
     }
   }
@@ -290,5 +334,5 @@
       return {id, original, name, candidates, state};
     });
   }
-  globalThis.RaccordCore = Object.freeze({demo, read, inventory, match, clues, priority, warning});
+  globalThis.RaccordCore = Object.freeze({demo, reaperDemo, read, readProject, inventory, match, clues, priority, warning});
 })();

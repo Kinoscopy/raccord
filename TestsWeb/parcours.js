@@ -16,7 +16,7 @@ try{
    if(url.endsWith('/ping') ||url.endsWith('/quit')) return {ok:true,status:204};
    if(fake==='offline')throw Error('Moteur hors ligne');
    if(fake==='rejected')return {ok:true,status:200,json:async()=>({error:'Explication écartée. La priorité calculée par Raccord reste inchangée.'})};
-   if(fake==='delay')await new Promise(r=>slow=r);
+   if(fake==='delay'&&url.endsWith('advise'))await new Promise(r=>slow=r);
    return {ok:true,status:200,json:async()=>({data:url.endsWith('models')?['qwen-test']:fake})};
  };
  check(by('list').children.length===8,'lancement');
@@ -130,6 +130,59 @@ try{
  check([...by('options').children].every(option=>option.disabled)&&by('pick').disabled,'aucune attribution possible');
  warning('unavailable','avertissement pour toutes les pistes retenues');
  by('compareDialog').close();await wait();
+ click('reset');
+ check(by('source').accept.split(',').includes('.rpp-bak')&&by('help').textContent.includes('.rpp-bak'),'sélection et aide RPP-BAK');
+ const pressed=id=>by(id).getAttribute('aria-pressed')==='true';
+ click('demoReaper');
+ check(pressed('demoReaper')&&!pressed('demoAbleton')&&by('sourceName').textContent==='Demo-REAPER.rpp'&&by('folderName').textContent==='Medias','démo REAPER du kit');
+ check(by('list').children.length===3&&by('origin').textContent.endsWith('Ambiance.wav'),'présélection REAPER');
+ const searchTrack=q=>{by('search').value=q;by('search').dispatchEvent(new Event('input'))};
+ searchTrack('piste 2');check(by('list').children.length===1&&by('origin').textContent.endsWith('Ambiance.wav'),'numéro de piste');
+ searchTrack('Piste 20');check(!by('usage').textContent,'numéro exact');
+ searchTrack('Piste 2');searchTrack('');
+ const context=by('usage').textContent;
+ check(context.includes('Ambiance')&&context.includes('2')&&context.includes('1 utilisation')&&by('usage').getClientRects().length,'contexte de la piste');
+ click('compare');
+ check(by('compareUsage').textContent===context&&by('options').children.length===2&&by('options').children[0].textContent.includes('Prise A'),'comparaison REAPER');
+ warning('priority','avertissement REAPER');
+ by('options').children[0].click();click('pick');await wait();
+ check(by('dest').textContent==='Prise A/Ambiance.wav'&&!by('undo').hidden,'choix dans la démo REAPER');
+ by('list').children[2].click();
+ check(by('usage').textContent.includes('Voix')&&by('compare').hidden,'contexte du média absent');
+ click('demo');
+ check(by('usage').textContent===context&&by('undo').hidden,'rejouer la démo courante');
+ click('demoAbleton');
+ check(pressed('demoAbleton')&&!pressed('demoReaper')&&!by('usage').textContent&&by('origin').textContent.endsWith('Interview 02.wav'),'retour à Ableton');
+ // Les deux occurrences partagent le même média. Le nom de piste ne doit jamais sortir du panneau de détails ou du comparateur.
+ const item='<ITEM\n<SOURCE WAVE\nFILE "A/f.wav"\n>\n>\n';
+ const project='<REAPER_PROJECT 0.1\n<TRACK\nNAME "Orchidée confidentielle"\n'+item+item+'>\n>';
+ for(const suffix of ['rpp','RPP-BAK']){
+   choose('source',[new File([project],'Entretien.'+suffix)]);await wait();
+   check(!pressed('demoReaper')&&!pressed('demoAbleton')&&!by('chooseFolder').disabled&&!by('usage').textContent,'lecture '+suffix);
+   choose('folder',['A/f.wav','B/f.wav'].map(media));await wait();
+   check(by('list').children.length===1&&by('usage').textContent.includes('Orchidée')&&by('usage').textContent.includes('2 utilisations'),'occurrences '+suffix);
+   searchTrack('orchidée');check(by('usage').textContent.includes('Orchidée'),'recherche par nom de piste');
+   searchTrack('');
+   click('report');click('showPaths');
+   check(by('details').textContent.includes('A/f.wav')&&!/Orchidée|utilisation/.test(by('bilan').textContent),'contexte exclu du bilan '+suffix);
+   by('bilan').close();await wait();
+ }
+ click('compare');
+ check(by('compareUsage').textContent.includes('Orchidée'),'piste de la sauvegarde');
+ if(pc){
+   by('provider').value='ollama';by('provider').dispatchEvent(new Event('change'));
+   fake='delay';click('refresh');await wait();
+   by('model').value='qwen-test';by('model').dispatchEvent(new Event('change'));
+   click('ask');await wait();
+   check(JSON.stringify(hit.at(-1)[1])===JSON.stringify({provider:'ollama',model:'qwen-test',clues:[{same:1,taken:false},{same:0,taken:false}]})&&!JSON.stringify(hit).includes('Orchidée'),'aucune information de piste dans les requêtes');
+ }
+ by('compareDialog').close();click('demoReaper');click('compare');
+ if(pc){fake='Texte de la session précédente.';slow();await wait()}
+ check(!by('aiStatus').textContent&&by('compareUsage').textContent===context&&!document.body.textContent.includes('Orchidée'),'ancienne session purgée');
+ by('compareDialog').close();await wait();click('reset');
+ check(!by('usage').textContent&&!by('compareUsage').textContent&&!by('origin').textContent&&!by('summary').textContent&&!pressed('demoReaper'),'effacement du contexte');
+ choose('source',[new File([project],'EnCours.rpp')]);click('demoAbleton');await wait();
+ check(pressed('demoAbleton')&&!by('usage').textContent&&by('list').children.length===8,'lecture tardive ignorée');
  click('reset');click('demo');click('compare');await wait();
  return JSON.stringify({checks,pc,ok:true})
 }catch(e){return JSON.stringify({checks,erreur:e.message,stack:e.stack})}

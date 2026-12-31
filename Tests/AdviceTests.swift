@@ -15,7 +15,7 @@ struct AdviceTests {
             case .priority: return "Les dossiers concordent, mais le contenu du média reste à vérifier."
             case .tie: return "Les dossiers ne permettent pas de départager ces médias."
             case .none: return "Le nom du fichier seul ne permet pas de reconnaître le média."
-            case .unavailable: return "Aucune piste n’est disponible. Vérifie les associations déjà retenues."
+            case .unavailable: return "Aucun fichier n’est disponible. Vérifie les associations déjà retenues."
             }
         }
         let warnings = [Brief.Reason.priority, .tie, .none, .unavailable].map { expectedWarning(for: $0) }

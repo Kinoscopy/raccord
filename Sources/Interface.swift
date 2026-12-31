@@ -73,7 +73,7 @@ struct SidePanel: View {
             }
             if label.isEmpty {
                 Text(folder ? "Choisis le nouveau dossier, avec ses sous-dossiers." :
-                    "Live 12 (.als), REAPER (.rpp), Final Cut Pro (.fcpxml) ou texte (.txt).")
+                    "Live 12 (.als), REAPER (.rpp ou .rpp-bak), Final Cut Pro (.fcpxml) ou texte (.txt).")
                     .font(.system(size: 12)).foregroundStyle(Ink.muted).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -108,24 +108,32 @@ struct SidePanel: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Raccord").font(.system(size: 23, weight: .bold, design: .rounded))
-                    Text("Repérage de médias  ·  1.3.1 β").font(.system(size: 12)).foregroundStyle(Ink.muted)
+                    Text("Médias  ·  1.3.2 β").font(.system(size: 12)).foregroundStyle(Ink.muted)
                 }
             }.padding(.bottom, 28)
             source(folder: false)
             Divider().padding(.vertical, 22)
             source(folder: true)
             Spacer(minLength: 18)
-            if model.demo {
-                VStack(alignment: .leading, spacing: 7) {
-                    Label("Démonstration", systemImage: "play.square.stack").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.amber)
-                    Text("Tous les chemins sont fictifs. Choisis un fichier pour commencer avec ton projet.")
+            VStack(alignment: .leading, spacing: 9) {
+                Label(model.demo ? "Démonstration" : "Essayer un exemple", systemImage: "play.square.stack")
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.amber)
+                if model.demo {
+                    Text(model.reaper ? "Sélectionne Ambiance.wav puis clique sur Comparer." :
+                         "Les chemins sont fictifs. Ouvre ton projet ou essaie REAPER.")
                         .font(.system(size: 12)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-                }.padding(13).background(Ink.amber.opacity(0.075), in: RoundedRectangle(cornerRadius: 10))
-            } else {
-                Button { model.reset(example: true) } label: {
-                    Label("Charger l’exemple", systemImage: "play.square.stack")
-                }.buttonStyle(ActionStyle())
-            }
+                }
+                if !model.demo || !model.reaper {
+                    Button { model.showReaperDemo() } label: {
+                        Label("Essayer REAPER", systemImage: "waveform").frame(maxWidth: .infinity)
+                    }.buttonStyle(ActionStyle()).help("Charger la démo REAPER en mémoire et remplacer la session")
+                }
+                if !model.demo || model.reaper {
+                    Button { model.reset(example: true) } label: {
+                        Label("Essayer Live 12", systemImage: "pianokeys").frame(maxWidth: .infinity)
+                    }.buttonStyle(ActionStyle()).help("Charger la démo Ableton en mémoire et remplacer la session")
+                }
+            }.padding(13).background(Ink.amber.opacity(0.075), in: RoundedRectangle(cornerRadius: 10))
             Divider().padding(.vertical, 15)
             Label("Local · Lecture seule", systemImage: "lock.fill")
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.mint)
@@ -177,6 +185,16 @@ struct MediaLine: View {
     }
 }
 
+struct TrackUsage: View {
+    let text: String
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "waveform").accessibilityHidden(true)
+            Text(verbatim: text).lineLimit(1).truncationMode(.middle).help(text)
+        }.font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.blue)
+    }
+}
+
 struct Comparison: View {
     @ObservedObject var model: Workspace
     let row: LinkRow
@@ -192,6 +210,7 @@ struct Comparison: View {
         let choice = model.review.chosen[row.id]
         let conflict = model.candidate.map { model.review.inUse($0, except: row.id) } ?? false
         VStack(alignment: .leading, spacing: 10) {
+            if let usage = model.activeUsage { TrackUsage(text: usage) }
             path("Origine", row.original, color: Ink.text)
             if let candidate = model.candidate {
                 path("Destination", model.location + "/" + candidate, color: Ink.mint)
@@ -290,20 +309,27 @@ struct Dashboard: View {
         }
     }
 
+    var subtitle: String {
+        if model.reaper {
+            return model.demo ? "REAPER  ·  Exemple fictif" : "REAPER  ·  Lecture seule du projet"
+        }
+        if model.demo { return "Ableton Live 12  ·  Exemple fictif" }
+        if model.ableton { return "Live 12  ·  Lecture ALS expérimentale, sans modification du set" }
+        return "Vérification par nom, sans lecture des médias"
+    }
+
     var header: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("Liens des médias").font(.system(size: 25, weight: .bold, design: .rounded))
-                Text(model.demo ? "Ableton Live 12  ·  Exemple fictif" :
-                     model.ableton ? "Live 12  ·  Lecture ALS expérimentale, sans modification du set" :
-                     "Vérification par nom, sans lecture des médias")
+                Text(subtitle)
                     .font(.system(size: 12)).foregroundStyle(Ink.muted).lineLimit(1)
             }
             Spacer()
             Button { model.message = .local } label: {
                 Label("Modèle local", systemImage: "cpu")
             }.buttonStyle(ActionStyle()).help("Choisir un modèle dans LM Studio ou Ollama")
-            Button { local.reset(); model.reset(example: false) } label: {
+            Button { model.reset(example: false) } label: {
                 Label("Effacer", systemImage: "xmark.circle")
             }.buttonStyle(ActionStyle()).help("Vider la session en mémoire, sans toucher aux fichiers")
             Button { model.message = .help } label: {
@@ -323,10 +349,10 @@ struct Dashboard: View {
                         HStack(spacing: 8) {
                             Image(systemName: "magnifyingglass").foregroundStyle(Ink.muted)
                             if still {
-                                Text("Rechercher dans les références").foregroundStyle(Ink.muted)
+                                Text(model.reaper ? "Rechercher un média ou une piste REAPER" : "Rechercher dans les références").foregroundStyle(Ink.muted)
                                 Spacer()
                             } else {
-                                TextField("Rechercher dans les références", text: $model.query).textFieldStyle(.plain)
+                                TextField(model.reaper ? "Rechercher un média ou une piste REAPER" : "Rechercher dans les références", text: $model.query).textFieldStyle(.plain)
                             }
                             if !model.query.isEmpty {
                                 Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill") }
@@ -374,6 +400,7 @@ struct Dashboard: View {
         .sheet(item: $model.message, onDismiss: { local.dismiss() }) { page in
             DetailSheet(model: model, page: page, local: local)
         }
+        .onChange(of: model.sessionID) { _, _ in local.reset() }
         .onDisappear { local.reset() }
         .alert("Lecture interrompue", isPresented: Binding(get: { model.failure != nil },
                 set: { if !$0 { model.failure = nil } })) {
@@ -430,6 +457,7 @@ struct DetailSheet: View {
                     HStack(alignment: .top, spacing: 18) {
                         VStack(alignment: .leading, spacing: 11) {
                             Kicker("Référence du projet")
+                            if let usage = model.activeUsage { TrackUsage(text: usage) }
                             Text(verbatim: row.original).textSelection(.enabled).lineLimit(3).truncationMode(.middle)
                             if let priority = model.priority {
                                 priorityCard(priority)
@@ -453,7 +481,7 @@ struct DetailSheet: View {
                                 ScrollView { LazyVStack(spacing: 7) { entries(row) } }
                             }
                             if !wide {
-                                Text("L’IA peut expliquer les contrôles pour 2 à 24 pistes.")
+                                Text("L’IA peut expliquer les contrôles pour 2 à 24 fichiers.")
                                     .foregroundStyle(Ink.amber)
                             }
                             Text("Vérifie la prise dans ton logiciel avant de confirmer ton choix.")
@@ -469,13 +497,14 @@ struct DetailSheet: View {
             case .help:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        instruction("1   Lire les références", "Choisis un set Ableton Live 12 (.als), un projet REAPER (.rpp), un export Final Cut Pro (.fcpxml) ou une liste de chemins (.txt, un par ligne). Limites de 8 Mio et 5 000 références distinctes.")
+                        instruction("1   Lire les références", "Choisis un set Ableton Live 12 (.als), un projet REAPER (.rpp ou .rpp-bak), un export Final Cut Pro (.fcpxml) ou une liste de chemins (.txt, un par ligne). Limites de 8 Mio et 5 000 références distinctes.")
+                        instruction("REAPER · Projet et sauvegarde", "Clique sur Essayer REAPER puis sur Comparer pour découvrir le kit intégré. Avec ton projet, choisis le fichier .rpp ou sa sauvegarde .rpp-bak puis le dossier des médias. Recherche la première piste par son nom ou avec « Piste 2 ». P1 et P2 désignent les fichiers proposés. Le contexte des pistes reste à l’écran, hors du bilan et des demandes au modèle. Vérifie la prise et rétablis le lien dans REAPER.")
                         instruction("Ableton Live 12 · Expérimental", "La lecture cible les références de médias du set et peut être incomplète. Les clips MIDI sans média, les plug-ins et les presets ne sont pas inventoriés. Vérifie les emplacements puis effectue la reconnexion dans Live.")
                         instruction("2   Rechercher sur un disque", "Indique un dossier local précis. Raccord recense les noms dans ses sous-dossiers, sans lire les médias. Il écarte les liens, fichiers masqués, paquets et emplacements cloud reconnus. Limites de 50 000 entrées et 32 niveaux.")
-                        instruction("3   Vérifier chaque prise", "La comparaison respecte la casse et l’extension. Un nom unique est une piste. Pour les doublons, compare les sous-dossiers. Le Finder peut te montrer le fichier choisi hors démonstration.")
+                        instruction("3   Vérifier chaque prise", "La comparaison respecte la casse et l’extension. Un nom unique reste à vérifier. Pour les doublons, compare les sous-dossiers. Le Finder peut te montrer le fichier choisi hors démonstration.")
                         instruction("4   Reprendre le montage", "Retenir un lien marque ton choix dans le bilan. Recopie les emplacements utiles dans ton logiciel de montage. Raccord ne réécrit jamais le projet.")
-                        instruction("Priorité calculée par Raccord", "Raccord compte les dossiers communs en remontant depuis le parent. Il écarte les pistes déjà retenues ailleurs. Il indique une priorité seulement si une piste disponible dépasse toutes les autres avec au moins un dossier commun. À égalité ou sans indice, il affiche Indéterminé.")
-                        instruction("Avertissement et contrôles", "Raccord affiche son avertissement même sans IA. Pour 2 à 24 pistes, tu peux demander à un modèle local de t’expliquer les contrôles à faire dans ton logiciel. Sélectionne un modèle chargé dans LM Studio ou Ollama et clique sur Expliquer les contrôles. Le conseil peut être erroné et ne modifie ni la priorité ni ta sélection.")
+                        instruction("Priorité calculée par Raccord", "Raccord compte les dossiers communs en remontant depuis le parent. Il écarte les fichiers déjà retenus ailleurs. Il indique une priorité seulement si un fichier disponible dépasse tous les autres avec au moins un dossier commun. À égalité ou sans indice, il affiche Indéterminé.")
+                        instruction("Avertissement et contrôles", "Raccord affiche son avertissement même sans IA. Pour 2 à 24 fichiers, tu peux demander à un modèle local de t’expliquer les contrôles à faire dans ton logiciel. Sélectionne un modèle chargé dans LM Studio ou Ollama et clique sur Expliquer les contrôles. Le conseil peut être erroné et ne modifie ni la priorité ni ta sélection.")
                         instruction("Vie privée", "Sans compte ni historique enregistré par Raccord. L’assistant communique uniquement sur demande avec le serveur local choisi. Vérifie que le serveur ne redirige pas vers le cloud. Il peut conserver des journaux. Effacer réinitialise la session. Les sélecteurs et le Finder sont gérés par macOS.")
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -507,7 +536,7 @@ struct DetailSheet: View {
         let indices = model.choices.indices.filter {
             options.search.isEmpty || model.choices[$0].localizedCaseInsensitiveContains(options.search)
         }
-        if indices.isEmpty { Text("Aucune piste avec ce filtre.").foregroundStyle(Ink.muted) }
+        if indices.isEmpty { Text("Aucun fichier avec ce filtre.").foregroundStyle(Ink.muted) }
         ForEach(indices, id: \.self) { number in
             let path = model.choices[number]
             let taken = model.review.inUse(path, except: row.id)
