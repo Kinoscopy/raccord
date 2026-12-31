@@ -26,7 +26,7 @@ permissions: {}
 
 jobs:
   integration:
-    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '0433817bcab8b7d1524cbebac05f7ac6fa4c52f1')
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'ea5fe59b287c2b382c6ebcb0137906f2cc478809')
     strategy:
       fail-fast: false
       matrix:
@@ -736,12 +736,12 @@ jobs:
                                   capture_output=True,timeout=140)
               if proc.returncode:
                   raise SystemExit('Generation or filter parity check failed '+str(proc.returncode))
-              position,reason,excluded,answer,flags,reason=json.loads(proc.stdout)
+              position,reason,excluded,answer,flags,category=json.loads(proc.stdout)
               assert [position,reason,excluded]==truth[i] and isinstance(answer,str) and answer
               assert set(flags)<=valid_flags and len(flags)==len(set(flags))
               if not sample and group=='controls':
-                  assert reason in 'absent reconnu multiple ligne balisage espacement autres_signes introduction repere suite sujet vocabulaire ouverture_import decision regle_cumulee'.split()
-                  reasons[i]=reason
+                  assert category in 'absent reconnu multiple ligne balisage espacement autres_signes introduction repere suite sujet vocabulaire ouverture_import decision regle_cumulee'.split()
+                  reasons[i]=category
               return answer,flags
 
           def test_filter():
