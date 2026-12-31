@@ -1,8 +1,21 @@
 <p align="center"><img src="docs/raccord.png" width="90" height="90" alt="Deux maillons entrelacés"></p>
 <h1 align="center">Raccord 1.2 · Bêta 1</h1>
 <p align="center"><strong>Retrouve les médias de ton projet après un changement de disque.</strong></p>
-<p align="center">macOS 14+ · Apple Silicon · Lecture seule · Interface en français · Sources à compiler</p>
+<p align="center">Mac et Windows · Lecture seule · Interface en français</p>
 <p align="center"><a href="BETA.md">Participer à la bêta</a> · <a href="README.en.md">English</a> · <a href="Documentation/Guide.md">Guide</a> · <a href="Exemples/README.md">Exemple Live 12</a> · <a href="CHANGELOG.md">Versions</a></p>
+
+## Essayer sans compiler
+
+**[Télécharger Raccord Portable pour Mac et PC](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/Raccord-1.2-Portable.zip)** · Décompresse le ZIP et ouvre le fichier HTML dans un navigateur récent. La démo fonctionne hors ligne, sans compte ni IA. Dans **Interview 02.wav**, clique sur **Comparer**, choisis une prise et essaie **Retenir ce lien**.
+
+Les applications ci-dessous ajoutent l’avis facultatif de LM Studio ou d’Ollama. Elles ne sont pas certifiées par un éditeur. Si le système bloque le lancement, garde tes protections et choisis le fichier HTML.
+
+| Application | Après extraction du ZIP | Limites de cette bêta |
+| --- | --- | --- |
+| [Mac universel](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/Raccord-1.2-beta-Mac-universel.zip) | Ouvre Raccord.app sur macOS 14 ou ultérieur, Apple Silicon ou Intel. | Signature locale, sans notarisation Apple. Le lancement sur Intel et le service intégré restent à vérifier. |
+| [Windows x64](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/Raccord-1.2-beta-Windows-x64.zip) · [Windows ARM64](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/Raccord-1.2-beta-Windows-ARM64.zip) | Ouvre Raccord.exe. L’interface s’affiche dans le navigateur par défaut sur ce PC. Utilise **Quitter** pour arrêter le service. | Exécutables non signés. Interface et service testés sur Mac, démarrage sur Windows à confirmer. |
+
+[Donner un avis](https://github.com/Kinoscopy/raccord/issues/1) · [Version et vérifications](https://github.com/Kinoscopy/raccord/releases/tag/v1.2.0-beta.1) · [Empreintes SHA-256](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/SHA256SUMS.txt) · [Sources Windows et HTML](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/Raccord-1.2-Sources-PC-et-HTML.zip)
 
 ## Deux prises portent le même nom. Laquelle vérifier en premier ?
 
@@ -38,7 +51,7 @@ La comparaison respecte la casse et les extensions. Une correspondance de nom ne
 
 Une démonstration fictive est intégrée. Pour essayer l’import, choisis [Demonstration.als](Exemples/Demonstration.als) dans Raccord puis le dossier [Medias](Exemples/Medias). Tu devrais voir un nom unique, deux candidats pour un même nom et un fichier absent. Ce petit fichier est un extrait de test destiné uniquement au lecteur de Raccord. Les trois WAV sont silencieux.
 
-## Construire et vérifier
+## Compiler soi-même l’application Mac (facultatif)
 
 Sur un Mac Apple Silicon équipé du compilateur Swift et du SDK macOS, depuis la racine du dossier, lance ces commandes.
 
@@ -49,7 +62,7 @@ bash Construire.sh
 
 L’application est créée dans `.build/Raccord.app`. Aucune installation automatique. La compilation de référence utilise Swift 6.4 en mode Swift 5 et la bibliothèque zlib du système. La signature est locale, sans notarisation Apple. Conserve les protections de macOS en cas d’avertissement. [Détails des contrôles](Documentation/Verification.md).
 
-## Nouveau en 1.2 · Avis local facultatif
+## Avis local facultatif · Interface Mac
 
 Ouvre **Modèle local**, choisis LM Studio ou Ollama, puis **Actualiser**. Sélectionne un modèle de conversation déjà chargé sur ce Mac. Pour 2 à 24 homonymes, **Comparer** permet de voir les indices et de demander un avis. Les noms et les chemins restent hors de la demande. Vérifie que le moteur ne relaie pas la requête vers le cloud ou un autre appareil. [Guide des modèles locaux](Documentation/Modeles-locaux.md).
 
@@ -63,6 +76,10 @@ Ouvre **Modèle local**, choisis LM Studio ou Ollama, puis **Actualiser**. Séle
 Ces essais ne couvrent pas encore le lancement du service intégré depuis l’application signée. [Détail des vérifications](Documentation/Verification.md).
 
 ## Vie privée
+
+**Windows et HTML.** Seul le fichier de projet est lu pour en extraire les références. Le choix du dossier fournit des chemins relatifs. Même si le navigateur parle d’envoi, le comparateur traite ces données dans la page. Le navigateur peut retenir les derniers dossiers choisis et l’adresse locale. Sur Windows, Raccord.exe utilise 127.0.0.1 pour servir la fenêtre et joindre les moteurs locaux sur demande. Le fichier HTML autonome fonctionne sans accès réseau.
+
+**Application Mac.**
 
 Aucun compte, serveur ou service d’IA n’est nécessaire à l’application. Les anciens chemins restent du texte. Raccord lit la source que tu sélectionnes et recense les noms et métadonnées des fichiers du dossier choisi. Le processus principal ne dispose pas du droit réseau. Un service séparé possède le droit de connexion sortante et cible par code uniquement les deux serveurs sur 127.0.0.1. Raccord ne conserve pas d’historique. Le moteur peut tenir ses propres journaux. Le bilan ne montre que des compteurs par défaut. [Périmètre et limites](Documentation/Guide.md#confidentialite).
 

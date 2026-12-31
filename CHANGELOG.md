@@ -1,5 +1,12 @@
 # Versions de Raccord
 
+## 1.2.0 · Téléchargements de la bêta · 31 décembre 2026
+
+- [Fichier HTML autonome et applications à décompresser](https://github.com/Kinoscopy/raccord/releases/tag/v1.2.0-beta.1).
+- Mac universel pour Apple Silicon et Intel dès macOS 14. Signature locale sans notarisation Apple. Lancement sur Intel à tester.
+- Windows x64 et ARM64, interface dans le navigateur du PC et service local temporaire. Exécutables non signés et démarrage sur Windows à tester.
+- 41 contrôles de lecture sous WebKit, 18 vérifications de l’interface autonome et 23 de l’interface PC avec moteur simulé. Le service local a été testé séparément sur Mac.
+
 ## 1.2.0 · Compilation 3 · 30 décembre 2026
 
 - Choix du serveur LM Studio ou Ollama et du modèle local déjà chargé.
