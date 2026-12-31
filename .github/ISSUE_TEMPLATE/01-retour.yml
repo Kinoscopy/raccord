@@ -1,0 +1,60 @@
+name: Test de Raccord · Feedback
+description: Donne ton avis en moins d’une minute · Tell us what worked
+title: "[Raccord 1.2] Premier essai / First impression"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Les réponses sont publiques. Garde tes projets, fichiers, chemins, captures et journaux privés.
+        Replies are public. Keep projects, files, paths, screenshots and logs private.
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Quel essai as-tu réalisé ? / What did you try?
+      options:
+        - "Exemple sur la page uniquement / Page example only"
+        - "Compilation ou ouverture bloquée / Build or launch blocked"
+        - "Démonstration dans l’application / In-app demo"
+        - "Exemple fourni avec les sources / Included sample files"
+        - "Set Ableton Live 12"
+        - "Projet REAPER / REAPER project"
+        - "Export Final Cut Pro XML"
+        - "Liste de fichiers / Text list"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: As-tu trouvé la piste à vérifier ? / Could you identify which file to check?
+      options:
+        - "Oui / Yes"
+        - "Indices insuffisants / Too little information"
+        - "Blocage technique / Technical issue"
+        - "Pas encore essayé / Not tried yet"
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Avis local / Local model
+      options:
+        - "Sans IA / No AI"
+        - "LM Studio · Avis reçu / Reply received"
+        - "Ollama · Avis reçu / Reply received"
+        - "LM Studio · Aucune réponse / No reply"
+        - "Ollama · Aucune réponse / No reply"
+  - type: dropdown
+    id: reuse
+    attributes:
+      label: Le réutiliserais-tu sur un autre projet ? / Would you use it again?
+      options:
+        - "Déjà réutilisé / Already used it again"
+        - "Oui / Yes"
+        - "Peut-être / Maybe"
+        - "Non / No"
+        - "Je n’ai pas encore testé l’application / I have not tried the app yet"
+  - type: input
+    id: detail
+    attributes:
+      label: Une chose utile ou gênante / One thing that helped or got in your way
+      description: Une phrase sans information personnelle suffit. / One sentence without private details is enough.
