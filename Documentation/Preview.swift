@@ -21,7 +21,7 @@ struct Render {
         let panel = LocalPanel { request, completion in
             switch request.operation {
             case .list: completion(.models(["qwen3:8b", "mistral:latest"]))
-            case .compare: completion(.answer("Vérifie P1 en premier. Un dossier parent correspond à celui du projet, contre aucun pour P2."))
+            case .compare: completion(.answer("Un même dossier peut contenir plusieurs versions d’une prise. Une écoute dans le logiciel de montage aide à les distinguer."))
             }
             return {}
         }
@@ -31,5 +31,8 @@ struct Render {
         panel.select("qwen3:8b")
         panel.advise(Advice.brief(row: w.active!, paths: w.choices, review: w.review)!)
         try save(DetailSheet(model: w, page: .candidates, local: panel, still: true), as: "Comparaison")
+        panel.dismiss()
+        w.selected = 1
+        try save(DetailSheet(model: w, page: .candidates, local: panel, still: true), as: "SansIndice")
     }
 }

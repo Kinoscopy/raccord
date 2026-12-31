@@ -23,7 +23,8 @@ verifier_module TestAbleton Sources/Ableton.swift Tests/AbletonTests.swift
 verifier_module TestImport "${lecture[@]}" Tests/ImportTests.swift
 verifier_module TestLocal Sources/LocalFiles.swift Tests/LocalFilesTests.swift
 verifier_module TestMatching "${coeur[@]}" Tests/MatchingTests.swift
-verifier_module TestSession "${coeur[@]}" Sources/Workspace.swift Tests/WorkspaceTests.swift
-verifier_module TestLive "${coeur[@]}" Sources/Workspace.swift Tests/LiveIntegrationTests.swift
+verifier_module TestSession "${coeur[@]}" Partage/Brief.swift Sources/Advice.swift Sources/Workspace.swift Tests/WorkspaceTests.swift
+verifier_module TestREAPER "${coeur[@]}" Partage/Brief.swift Sources/Advice.swift Tests/ReaperTests.swift
+verifier_module TestLive "${coeur[@]}" Partage/Brief.swift Sources/Advice.swift Sources/Workspace.swift Tests/LiveIntegrationTests.swift
 /bin/cp Ressources/Raccord.icns .build/
 verifier_module Preview "${client[@]}" Sources/ModelView.swift "${coeur[@]}" Sources/Workspace.swift Sources/Advice.swift Sources/Interface.swift Documentation/Preview.swift

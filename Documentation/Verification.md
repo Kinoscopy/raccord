@@ -1,39 +1,36 @@
-# Contrôles de Raccord 1.2.0
+# Contrôles de Raccord 1.3.0 · Compilation 4
 
-**30 décembre 2026 · Compilation 3 · macOS 27.0.1 · Mac Apple Silicon · Swift 6.4 en mode Swift 5**
+Contrôles préalables à la publication du 31 décembre 2026 sur données fictives. [Essais Windows de la bêta publiée et import REAPER](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml).
 
-Les commandes `bash Verifier.sh` puis `bash Construire.sh` depuis la racine utilisent le compilateur et la bibliothèque zlib du système. Les résultats temporaires restent dans `.build`. Les programmes de test n’ouvrent ni sélecteur de fichiers, ni Finder, ni station audio.
+## Règle de priorité
 
-| Suite | Contrôles réussis | Portée |
-| --- | ---: | --- |
-| AbletonTests | 32 | gzip, XML, références absolues et relatives, limites, refus des entrées invalides |
-| ImportTests | 23 | listes TXT, REAPER et Final Cut Pro XML |
-| LocalFilesTests | 24 | sélection locale, liens et fichiers exclus |
-| MatchingTests | 44 | comparaison des noms, homonymes, filtres et bilan |
-| WorkspaceTests | 16 | annulation, sélection et changement de session |
-| LiveIntegrationTests | 16 | lecture de l’extrait fictif livré, inventaire de WAV silencieux, sélection et préservation de l’original |
-| AdviceTests | 12 | Numérotation, noms et chemins exclus, disponibilité, seuils et absence de modification |
-| PanelTests | 25 | Choix explicite, liste vide, annulation, réponses tardives, réinitialisation |
-| ProviderTests | 57 | Modèles chargés, refus des indices de relais ou d’incompatibilité, validation des réponses des deux moteurs |
-| BridgeTests | 18 | Validation des indices, sélecteur, vrai canal XPC anonyme dans le processus de test, données HTTP simulées |
-| OllamaContractTests | 13 | Contrat JSON, modèles Qwen et Mistral fictifs, exclusions et compatibilité |
-| **Total** | **280** | Contrôles et scénarios synthétiques |
+Les dix scénarios du test de pertinence de la 1.2 donnent les décisions attendues avec le code de la 1.3. Les nombres sont les longueurs des suites de dossiers concordants en partant du parent. Une croix indique une destination déjà retenue par une autre référence.
 
-La suite LoopbackTests vérifie en plus cinq routes autorisées et neuf scénarios de réponse, dont une redirection, des erreurs et une annulation. Les requêtes d’essai utilisent un protocole fictif en mémoire. Aucun port de serveur n’est sollicité par ces tests.
+| P1 | P2 | P3 | Priorité |
+| --- | --- | --- | --- |
+| 3 | 0 | | P1 |
+| 0 | 3 | | P2 |
+| 2 | 1 | | P1 |
+| 1 | 2 | | P2 |
+| 3 × | 2 | 1 | P2 |
+| 3 × | 1 | 2 | P3 |
+| 2 | 2 | | Indéterminé |
+| 0 | 0 | | Indéterminé |
+| 3 × | 1 | 1 | Indéterminé |
+| 2 × | 0 | | Indéterminé |
 
-## Essais complémentaires du 30 décembre 2026
+Les vérifications Swift, JavaScript et Go couvrent séparément les mêmes 37 440 combinaisons de deux à cinq pistes, avec zéro à trois dossiers communs et deux états de réservation par piste. Elles vérifient la règle, sans évaluer l’identité réelle des médias ou la justesse d’un modèle.
 
-Les essais ci-dessous sont distincts des vérifications de `Verifier.sh`.
+## Essais complémentaires
 
-- **Fenêtre native** — 19 contrôles ont réussi sur les vues SwiftUI dans une fenêtre de test AppKit invisible. Le parcours couvre la démonstration, les filtres, la comparaison, le choix provisoire, la confirmation, le bilan, le retrait, les fenêtres d’aide et de réglage, le redimensionnement et l’effacement. Quatre essais ont aussi vérifié le retour à 1 110 × 790 après un changement de dimensions.
-- **Ollama simulé dans la fenêtre** — sept contrôles complémentaires ont vérifié le changement de moteur, l’actualisation, la sélection programmée d’un identifiant fictif, le bouton de demande, l’affichage du résultat, l’absence de sélection automatique et l’effacement au changement de moteur. Les clics ont été envoyés à la seule fenêtre de test. L’identifiant du modèle a été choisi par le code de test. [Limites du protocole Ollama](Ollama.md).
-- **LM Studio réel** — sur deux comparaisons fictives, un modèle Qwen déjà chargé sur le Mac a répondu par le serveur local. La première réponse contenait P1 et la seconde une mention « indéterminé ». Cette vérification automatique ne juge pas la qualité de l’explication.
-- **À vérifier** — la liaison XPC testée utilise un écouteur anonyme. Le lancement du service embarqué depuis l’application signée, l’interaction avec le menu natif des modèles, le Finder, les sélecteurs de fichiers et Ollama en conditions réelles restent à tester.
+- Mac Apple Silicon. Les tests de Verifier.sh couvrent lecture, rapprochement, session, priorité et échanges avec des moteurs simulés. Ils vérifient aussi un canal XPC anonyme et cinq routes de transport fictives. Les deux architectures de l’application et du service universel ont été vérifiées après extraction de l’archive.
+- Windows. Les neuf tests Go sont passés sur l’hôte Mac. Ils couvrent entre autres le chargement de la page, l’arrêt du service sur la boucle locale, l’exclusion de pistes, le refus d’indices incomplets, les explications filtrées et les interfaces de LM Studio et Ollama simulées.
+- WebKit hors écran. Les deux pages ont réussi chacune 72 contrôles de lecture et de calcul, puis 28 contrôles de parcours pour la page autonome et 36 pour la page Windows avec moteur simulé. Le filtrage visuel conserve la priorité. Un choix manuel différent est possible. Une réponse arrivée après fermeture est ignorée.
 
-![Bilan natif après avoir retenu une piste dans la démonstration](../docs/bilan-natif.png)
+## REAPER
 
-Le lecteur expérimental traite les références `SampleRef/FileRef` reconnues. Le schéma a été étudié à partir de [notes indépendantes sur le format ALS](https://github.com/vividfeverdreams/ableton-warp-grid/blob/main/references/als-format.md) et de la [description des clips](https://fileformats.org/audio/music-project/als/clips/). La structure des fichiers d’Ableton peut évoluer.
+Sur Mac Apple Silicon, 29 contrôles du lecteur REAPER ont réussi sur les données du kit et des cas en mémoire. Le test JavaScript vérifie quatre situations à partir de références lues dans un projet fictif, dont un doublon déjà pris et une égalité. Les contrôles portent sur Raccord sans démarrer la station audio. Pour les répéter, utiliser la suite Mac ou la commande `node TestsWeb/reaper13.js` avec Node.js 22 ou ultérieur.
 
-Les aperçus produits par Preview.swift utilisent une liste et un champ de recherche statiques à la place du défilement et du contrôle de saisie natifs. La signature locale et les droits déclarés ont été vérifiés. Il reste à vérifier le parcours avec les sélecteurs macOS, le Finder et des sets créés dans Live 12. Les résultats ne valent ni certification, ni validation d’une utilisation publique.
+## Limites
 
-[Guide](Guide.md) · [Accueil](../README.md)
+Les tests privés ne comprennent ni exécution sous Windows ou sur Mac Intel, ni utilisation d’un serveur IA réel, ni projet de production. Les applications Windows ne sont pas signées. L’application Mac porte une signature locale et n’est pas notariée. Aucun moteur n’est intégré aux applications. Ne pas désactiver les protections du système.

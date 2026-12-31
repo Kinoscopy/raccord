@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Raccord 1.3 · Liens des médias</title>
+<style>
+:root{color-scheme:dark;--base:#0d131b;--panel:#131c26;--raised:#1b2633;--line:#2a3848;--mint:#69e3c3;--soft:#aabed2;--ink:#eef5fc;--gold:#ffbf69;--blue:#85c3ff;--red:#ff9991;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--base);color:var(--ink)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+body{display:grid;grid-template-columns:clamp(246px,23%,308px) minmax(0,1fr);height:100vh;height:100dvh}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button,input,select,.field{background:var(--raised);border:1px solid var(--line);border-radius:9px;padding:8px 13px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;transition:background .12s,border-color .12s}
+button:hover:enabled,select:hover:enabled{background:#263647;border-color:#516982}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+.primary{color:#05281f;background:var(--mint);border-color:transparent}
+.primary:hover:enabled{background:#90f3d9;border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,.field:focus-within,[tabindex="0"]:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+[hidden]{display:none!important}
+small,.small{font-size:12px;color:var(--soft);font-weight:400}
+h1,h2{font-size:clamp(22px,2.25vw,29px);line-height:1.15;letter-spacing:-.7px;font-weight:710}
+h3{font-size:14px;font-weight:650;display:flex;align-items:center;gap:9px}
+svg{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.symbols{position:absolute;width:0;height:0;overflow:hidden}
+.flex{display:flex;align-items:center;gap:9px;min-width:0}
+.spread{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.stack{display:grid;gap:10px;min-width:0}
+.soft{color:var(--soft)}
+.mint,.picked{color:var(--mint)}
+.check{color:var(--gold)}
+.unique{color:var(--blue)}
+.missing{color:var(--red)}
+.over{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tag{color:var(--soft);text-transform:uppercase;letter-spacing:1.3px;font-size:10.5px;font-weight:700}
+aside{background:var(--panel);padding:26px 21px 19px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:23px;overflow:auto}
+.brand{gap:11px}
+.brand img{width:45px;height:45px}
+.brand strong{font-size:24px;letter-spacing:-.7px;line-height:1.2}
+.brand small{display:block}
+.step{display:grid;gap:13px;padding:5px 0 23px;border-bottom:1px solid var(--line)}
+.step-number{display:grid;place-items:center;width:22px;height:22px;font-size:12px;background:var(--mint);color:#08261d;border-radius:50%}
+.step-number.pending{color:var(--soft);background:var(--raised)}
+.fileInfo{font-size:13px}
+.fileInfo div{display:grid;min-width:0}
+.fileInfo svg{width:21px;height:21px}
+#chooseSource,#chooseFolder{width:100%}
+#demoInfo{padding:14px 15px;border-radius:12px;background:#282722;display:grid;gap:6px;color:#f9e4c9;font-size:12.5px}
+#demoInfo h3{color:var(--gold)}
+.sidefoot{margin-top:auto;display:grid;gap:14px}
+.lock{border-top:1px solid var(--line);padding-top:16px;justify-content:flex-start;font-weight:600;font-size:12px}
+main{padding:26px clamp(17px,2.15vw,36px) 18px;display:flex;flex-direction:column;gap:15px;min-width:0;min-height:0;max-width:1700px;width:100%;margin:auto;height:100%}
+.subtitle{margin-top:5px;font-size:13px;color:var(--soft)}
+.field{padding:0 12px;flex:1;background:var(--panel);color:var(--soft)}
+.field input{background:none;border:0;padding:8px 0;flex:1;color:var(--ink);outline:0}
+input::placeholder{color:#97a9bb;opacity:1}
+#filters{gap:7px}
+#filters button{padding:6px 11px;background:transparent;color:var(--soft);border-radius:22px;gap:7px;font-size:12.5px}
+#filters button:hover{background:var(--raised)}
+#filters button[aria-pressed=true]{border-color:#3e8c7c;background:#142e2f;color:var(--ink)}
+#filters b{font-variant-numeric:tabular-nums}
+#status{background:#1b2b38;padding:10px 12px;border-radius:9px;font-size:13px;overflow-wrap:anywhere}
+#status:empty{display:none}
+#status.error{background:#3a2326;color:#ffbcb4}
+.table{flex:1;overflow:auto;min-height:122px;scrollbar-color:#374659 transparent}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 128px;gap:14px;align-items:center}
+.head{position:sticky;top:0;background:var(--base);padding:4px 12px 9px;z-index:1}
+.media{width:100%;text-align:left;background:transparent;border-color:transparent;padding:8px 11px;min-height:47px;font-size:13.5px}
+.media:hover:enabled{border-color:transparent;background:var(--panel)}
+.media[aria-pressed=true],.media[aria-pressed=true]:hover:enabled{background:#172d30;border-color:#376962}
+.media:focus-visible,.candidate:focus-visible{outline-offset:-2px}
+.glyph{background:#163032;color:var(--mint);padding:6px;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.where,.result{font-size:12.6px}
+.where{font-weight:400}
+.empty{padding:34px 16px;text-align:center;color:var(--soft)}
+.empty h3{justify-content:center;color:var(--ink);margin-bottom:5px}
+.detail{display:grid;gap:10px;background:var(--panel);border:1px solid #1c2835;padding:16px 18px;border-radius:14px}
+.paths{display:grid;grid-template-columns:96px minmax(0,1fr);gap:7px 8px;align-items:baseline;color:var(--soft);font-size:12.8px}
+.path,.paths bdi{font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;max-height:92px;overflow:auto;color:var(--ink)}
+.paths .check{color:var(--gold)}
+.paths .picked{color:var(--mint)}
+.note{font-size:12px;color:var(--soft)}
+dialog{background:var(--base);color:var(--ink);border:1px solid #334456;border-radius:18px;padding:24px;width:min(890px,95vw);max-height:94vh;box-shadow:0 30px 110px #0008}
+dialog::backdrop{background:#030810b8;backdrop-filter:blur(4px)}
+dialog h2{font-size:21px}
+.dhead{border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:17px}
+.dhead button{padding:8px}
+#bilan,#help{width:min(510px,95vw)}
+#help p{font-size:13.5px;color:var(--soft)}
+#help h3{margin-top:6px}
+#summary>div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+#summary>div:first-child{font-size:16px}
+#summary{margin-bottom:15px}
+#details{max-height:33vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--soft)}
+.comparison{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+#priority{padding:12px 14px;border:1px solid #335571;border-radius:11px;background:#152838;display:grid;gap:4px}
+#priority .tag,#priorityTitle,.candidate.priority b{color:var(--blue)}
+#priorityTitle{font-size:15px;line-height:1.35}
+#priorityReason{font-size:12.5px}
+#priority.uncertain{border-color:#544533;background:#272520}
+#priority.uncertain .tag,#priority.uncertain #priorityTitle{color:var(--gold)}
+#filterNotice{font-size:12px;color:var(--gold)}
+#options{display:grid;max-height:30vh;overflow:auto;gap:7px;align-content:start}
+.candidate{display:flex;justify-content:flex-start;text-align:left;overflow-wrap:anywhere;padding:11px 12px;white-space:pre-wrap}
+.candidate[aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#193433}
+.candidate b{color:var(--soft);font-variant-numeric:tabular-nums;flex:none}
+.candidate.priority:not([aria-pressed=true]){border-color:#335571}
+.candidate.priority[aria-pressed=true] b{color:var(--mint)}
+.candidate .mark{margin-left:auto;white-space:nowrap;flex:none;font-size:11px;color:var(--blue);background:#142838;padding:2px 6px;border-radius:5px}
+.candidate bdi{min-width:0}
+.candidate:disabled{opacity:.68}
+#aiStatus:empty{display:none}
+#aiStatus.reply{border-left:2px solid #456687;padding-left:12px;color:var(--ink)}
+#answerLabel{letter-spacing:.8px}
+@media(max-width:420px){.candidate{flex-wrap:wrap}.candidate bdi{flex:1 1 60%}.candidate .mark{margin-left:26px}}
+.ai{background:var(--panel);border-radius:14px;padding:17px;gap:14px;font-size:13px}
+.ai select{width:100%;font-size:13px}
+#aiStatus{overflow-wrap:anywhere;white-space:pre-wrap;max-height:27vh;overflow:auto}
+#filterPath{width:100%;font-size:13px;background:var(--panel)}
+#pick{flex:0 0 auto}
+@media(min-height:900px){main{gap:20px}.media{min-height:55px}.detail{padding:22px}}
+@media(max-width:980px){body{grid-template-columns:223px minmax(0,1fr)}aside{padding:22px 15px;gap:18px}.columns{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) 112px;gap:8px}.result{gap:5px}.media{padding:7px 6px}.glyph{display:none}.brand strong{font-size:22px}.brand img{width:37px;height:37px}}
+@media(max-width:780px),(max-height:590px){body{height:auto;min-height:100vh;display:block}aside{display:grid;grid-template-columns:1fr 1fr;border:0;border-bottom:1px solid var(--line);padding:15px 17px;gap:14px}.brand,.sidefoot{grid-column:1/-1}.step{min-width:0;padding:0;border:0;gap:9px}.step h3{font-size:13px}.sidefoot{display:flex;align-items:center;justify-content:space-between}.sidefoot button{padding:7px 11px}.lock{border:0;padding:0}#demoInfo{display:none}main{padding:18px 15px;gap:13px}.table{flex:none;max-height:47vh;min-height:100px}.comparison{grid-template-columns:1fr}.detail{padding:13px}.paths{grid-template-columns:78px minmax(0,1fr)}dialog{padding:17px}.media{min-height:44px}}
+@media(max-width:560px){.head{display:none}.media{grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:9px}.media .where{grid-column:1/-1;grid-row:2}.result{font-size:12px}.brand small{font-size:11.5px}.step button{font-size:12px;padding:8px 3px}.step button svg{display:none}.step-number{width:18px;height:18px}.step h3{font-size:12.5px;gap:6px}.fileInfo{gap:6px}.fileInfo svg{width:17px}.lock{font-size:11.5px}.top .actions button,.toolbar button{padding:9px}.top .actions button span,.toolbar button span{display:none}#filters button{font-size:12px;padding:5px 9px}#filters{gap:6px}.subtitle{font-size:12px}.paths{display:grid;grid-template-columns:1fr;gap:4px}.paths bdi{font-size:12px}.paths span:nth-child(3){margin-top:4px}.table{max-height:45vh}h1{font-size:21px}.sidefoot button{font-size:12px}.note{align-items:flex-start}}
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5v6h5M8 13h8m-8 4h6"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 5h8l2 2h10v13H2ZM2 10h20"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M12 21v-8l-8-8m8 8 8-8M4 10V5h5m6 0h5v5"/></symbol>
+<symbol id="i-done" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+<symbol id="i-bars" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15v-3m5 3V8m5 7v-5"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+</svg>
+<aside aria-label="Fichiers à comparer">
+<div class="flex brand"><img src="__RACCORD_ICON__" width="45" height="45" alt=""><div><strong>Raccord</strong><small>Repérage de médias · 1.3 β</small></div></div>
+<section class="step">
+<h3><span class="step-number">1</span>Projet ou liste</h3>
+<div class="flex fileInfo"><svg class="unique" aria-hidden="true"><use href="#i-file"/></svg><div><bdi id="sourceName" class="over"></bdi><small id="sourceCount"></small></div></div>
+<input type="file" id="source" accept=".txt,.rpp,.fcpxml,.als" hidden>
+<button class="primary" id="chooseSource">Choisir un fichier…</button>
+<small>ALS · RPP · FCPXML · TXT</small>
+</section>
+<section class="step">
+<h3><span class="step-number" id="step2">2</span>Dossier de médias</h3>
+<div class="flex fileInfo"><svg class="check" aria-hidden="true"><use href="#i-folder"/></svg><div><bdi id="folderName" class="over"></bdi><small id="folderCount"></small></div></div>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<button id="chooseFolder">Choisir un dossier…</button>
+</section>
+<div class="sidefoot">
+<div id="demoInfo"><h3><svg aria-hidden="true"><use href="#i-wave"/></svg>Démonstration</h3><p>Ouvre « Comparer » pour voir quelle prise vérifier en premier et pourquoi.</p></div>
+<button id="quit" hidden>Quitter</button>
+<button id="demo"><svg aria-hidden="true"><use href="#i-replay"/></svg><span id="demoText">Rejouer la démo</span></button>
+<div class="flex lock mint"><svg aria-hidden="true"><use href="#i-lock"/></svg>Local · Lecture seule</div>
+</div>
+</aside>
+<main>
+<header class="flex spread top">
+<div><h1>Liens des médias</h1><p class="subtitle" id="subtitle"></p></div>
+<div class="flex actions">
+<button id="local" aria-label="Modèle local" title="Modèle local" hidden><svg aria-hidden="true"><use href="#i-cpu"/></svg><span>Modèle local</span></button>
+<button id="reset" aria-label="Effacer" title="Effacer"><svg aria-hidden="true"><use href="#i-close"/></svg><span>Effacer</span></button>
+<button id="showHelp" aria-label="Aide" title="Aide"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+</div>
+</header>
+<div class="toolbar flex"><label class="field flex"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" aria-label="Rechercher dans les références" placeholder="Rechercher dans les références" autocomplete="off" spellcheck="false"></label>
+<button id="report" aria-label="Bilan" title="Bilan"><svg aria-hidden="true"><use href="#i-bars"/></svg><span>Bilan</span></button></div>
+<div role="group" aria-label="Filtrer par résultat" class="flex wrap" id="filters"></div>
+<div id="status" role="status" aria-live="polite"></div>
+<section aria-label="Médias du projet" class="table" id="table">
+<div class="columns head tag"><span>Média</span><span>Dans le dossier</span><span>Résultat</span></div>
+<div id="list"></div>
+</section>
+<section class="detail" id="detail" aria-label="Média sélectionné">
+<div class="paths"><span>Origine</span><bdi id="origin"></bdi><span>Destination</span><bdi id="dest"></bdi></div>
+<div class="flex wrap"><button class="primary" id="compare">Comparer</button><button id="undo">Retirer ce choix</button></div>
+</section>
+<p class="flex note"><svg aria-hidden="true"><use href="#i-info"/></svg>Vérifie chaque prise dans ton logiciel. Les choix restent en mémoire et ne modifient pas le projet.</p>
+</main>
+<dialog id="compareDialog" aria-labelledby="comparisonTitle">
+<header class="dhead flex spread"><h2 id="comparisonTitle">Comparer les emplacements</h2><button aria-label="Fermer" data-close><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+<div class="comparison">
+<div class="stack" id="tracks">
+<div class="tag">Référence du projet</div>
+<bdi class="path" id="refPath"></bdi>
+<section id="priority" aria-labelledby="priorityTitle" hidden>
+<span class="tag">Priorité calculée par Raccord</span>
+<h3 id="priorityTitle"></h3>
+<p id="priorityReason"></p>
+</section>
+<input id="filterPath" type="search" aria-label="Filtrer par sous-dossier" placeholder="Filtrer par sous-dossier" autocomplete="off" spellcheck="false">
+<p id="filterNotice" role="status" hidden></p>
+<div id="options" role="group" aria-label="Pistes possibles"></div>
+<p class="small" id="compareHint"></p>
+<div class="flex wrap"><button class="primary" id="pick" disabled>Retenir ce lien</button><button data-close>Annuler</button></div>
+</div>
+<div class="ai stack" id="advice">
+<div class="flex spread"><h3 class="tag" id="aiHeading">Explication IA · facultative</h3><small id="endpoint"></small></div>
+<div class="stack" id="engine">
+<label for="provider">Moteur</label>
+<select id="provider"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select>
+<p class="small">Utilise un modèle local sans relais distant. Active son serveur sur cet ordinateur, puis actualise la liste.</p>
+<button id="refresh"><svg aria-hidden="true"><use href="#i-replay"/></svg>Actualiser les modèles</button>
+<select id="model" aria-label="Modèle" disabled><option value="">Choisir un modèle…</option></select>
+<button id="ask" disabled>Expliquer ce résultat</button>
+<p class="small">Sur demande, le modèle reçoit un constat général, sans noms, chemins, scores ni numéros de piste.</p>
+</div>
+<p class="tag" id="answerLabel" hidden>Explication du modèle · à vérifier</p>
+<p class="soft" id="aiStatus" role="status"></p>
+<p class="small">L’explication peut contenir des erreurs. Elle ne modifie ni la priorité ni ta sélection.</p>
+</div></div></dialog>
+<dialog id="bilan" aria-labelledby="reportTitle">
+<header class="dhead flex spread"><h2 id="reportTitle">Bilan de la recherche</h2><button aria-label="Fermer" data-close><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+<div id="summary"></div>
+<p class="soft">Aucun projet ni média modifié.</p>
+<p style="margin-top:14px"><label><input id="showPaths" type="checkbox"> Afficher les chemins privés dans ce bilan</label></p>
+<pre id="details" tabindex="0" hidden></pre>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+<header class="dhead flex spread"><h2 id="helpTitle">Comment ça marche ?</h2><button aria-label="Fermer" data-close><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+<div class="stack">
+<h3>1 · Choisis un projet ou une liste</h3>
+<p>Raccord lit le fichier choisi, jusqu’à 8 Mio. Utilise un export FCPXML, un projet REAPER, un fichier Ableton Live 12 (expérimental) ou une liste TXT en UTF-8 avec un chemin par ligne.</p>
+<h3>2 · Choisis un dossier de médias</h3>
+<p>Limite le choix au dossier utile. Même si la fenêtre de sélection parle d’envoi, Raccord traite les noms et les chemins sur cet ordinateur. Il ne lit pas le contenu des médias.</p>
+<h3>3 · Compare les emplacements</h3>
+<p>Raccord respecte les majuscules et compare les dossiers consécutifs en remontant depuis le dossier parent. Il écarte les pistes déjà retenues ailleurs. Pour départager des homonymes, il indique la piste qui a le plus de dossiers concordants. En cas d’égalité ou sans indice, il affiche « Indéterminé ».</p>
+<p>Le filtre ne change ni la numérotation ni la priorité. Raccord calcule le résultat hors ligne. Les applications Mac et Windows offrent en plus une explication facultative par IA locale pour 2 à 24 pistes.</p>
+<h3>4 · Vérifie la prise dans ton logiciel</h3>
+<p>Un chemin similaire ne prouve pas l’identité du média. La reconnexion reste manuelle. « Effacer » oublie la sélection et les choix. Raccord ne conserve aucun historique de session.</p>
+</div>
+</dialog>
+<!--RACCORD_CORE-->
+<script>
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const text=(id,value)=>{$(id).textContent=value};
+const make=(tag,cls,value)=>{const item=document.createElement(tag);if(cls)item.className=cls;if(value!=null)item.textContent=value;return item};
+const icon=name=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS(svg.namespaceURI,'use');u.setAttribute('href','#i-'+name);svg.setAttribute('aria-hidden','true');svg.append(u);return svg};
+const names={all:'Tous',unique:'Nom unique',check:'À départager',missing:'Absent',picked:'Retenu'};
+const signs={unique:'search',check:'check',missing:'no',picked:'done'};
+const count=(n,label)=>n.toLocaleString('fr-FR')+' '+label+(n>1?'s':'');
+const norm=v=>v.normalize('NFC').toLocaleLowerCase('fr');
+const active=Boolean(window.RaccordLocal);
+let demo=false,sourceName='',folderName='',refs=[],files=[],rows=[],visible=[],selected=null,filter='all',candidate=null,reading=0,request=0,busy=false;
+const picks=new Map(),used=new Map();
+const state=row=>picks.has(row.id)?'picked':row.state;
+const occupied=(row,path)=>used.has(path)&&used.get(path)!==row.id;
+const status=(msg='',error=false)=>{$('status').classList.toggle('error',error);text('status',msg)};
+const message=(err,fallback)=>err instanceof Error&&err.message&&!(err instanceof DOMException)?err.message.slice(0,320):fallback;
+const counts=()=>{const c={all:rows.length,unique:0,check:0,missing:0,picked:0};for(const r of rows)c[state(r)]++;return c};
+let priority=null;
+function resetAdvice(){
+ request++;busy=false;text('aiStatus','');$('refresh').disabled=false;
+ $('answerLabel').hidden=true;$('aiStatus').classList.remove('reply');
+}
+function resetComparison(){
+ candidate=null;priority=null;
+ $('priority').hidden=$('filterNotice').hidden=true;
+ for(const id of ['priorityTitle','priorityReason','filterNotice','refPath'])text(id,'');
+ $('options').replaceChildren();$('filterPath').value='';$('pick').disabled=true;
+}
+const fullReset=()=>{
+ reading++;resetAdvice();clearModels();refs=[];files=[];rows=[];selected=null;candidate=null;visible=[];sourceName='';folderName='';demo=false;
+ picks.clear();used.clear();$('source').value='';$('folder').value='';$('chooseSource').disabled=false;
+ resetComparison();text('details','');status();render(true);
+};
+function showDemo(){
+ const d=RaccordCore.demo();fullReset();demo=true;refs=d.references;files=d.files;sourceName='Les heures bleues.als';folderName='Disque audio';
+ rows=RaccordCore.match(refs,files);selected=rows.find(r=>r.name==='Interview 02.wav')||rows.find(r=>r.state==='check');render(true);
+}
+function render(reset=false){
+ if(reset){$('search').value='';filter='all';$('table').scrollTop=0}
+ $('demoInfo').hidden=!demo;text('demoText',demo?'Rejouer la démo':'Voir la démo');
+ for(const [id,value] of [['sourceName',sourceName||'Aucun fichier'],['folderName',folderName||'Aucun dossier']]){text(id,value);$(id).title=value}
+ text('sourceCount',count(refs.length,'référence'));text('folderCount',count(files.length,'fichier'));
+ const ready=!!refs.length&&!demo;
+ $('chooseFolder').disabled=!ready;$('step2').classList.toggle('pending',!ready);
+ $('report').disabled=$('search').disabled=!rows.length;
+ text('subtitle',demo?'Ableton Live 12 · Exemple fictif':!refs.length?'Commence par choisir un fichier.':!folderName?'Choisis le dossier où chercher les médias.':count(rows.length,'référence')+' · '+count(files.length,'fichier'));
+ const c=counts();
+ for(const key of Object.keys(names)){
+  const id='filter-'+key;
+  let btn=$(id);
+  if(!btn){btn=make('button');btn.id=id;btn.append(names[key],make('b',key==='all'?'mint':key));btn.onclick=()=>{filter=key;render();$('table').scrollTop=0};$('filters').append(btn)}
+  btn.setAttribute('aria-pressed',String(filter===key));btn.lastChild.textContent=c[key];btn.disabled=!rows.length;
+ }
+ updateList();
+}
+function updateList(){
+ const q=norm($('search').value.trim());
+ visible=rows.filter(r=>(filter==='all'||state(r)===filter)&&(!q||norm(r.original).includes(q)));
+ if(!visible.includes(selected))selected=visible[0]||null;
+ $('list').replaceChildren();
+ if(!visible.length){
+  const empty=make('div','empty');
+  empty.append(make('h3','',rows.length?'Aucun résultat':refs.length?'Choisis un dossier de médias':'Aucun projet ouvert'),
+    make('p','',rows.length?'Modifie la recherche ou le filtre.':refs.length?'Seuls les noms et les chemins seront comparés.':'Choisis un fichier ou lance la démonstration.'));
+  $('list').append(empty);
+ }else{
+  const frag=document.createDocumentFragment();
+  for(const row of visible){
+   const b=make('button','media columns'),s=state(row),name=make('span','flex'),g=make('span','glyph');
+   g.append(icon('wave'));name.append(g,make('bdi','over',row.name));
+   const desc=s==='picked'?picks.get(row.id):s==='missing'?'Aucune correspondance':row.candidates.length===1?row.candidates[0]:count(row.candidates.length,'emplacement');
+   const result=make('span','flex result '+s);result.append(icon(signs[s]),names[s]);
+   b.append(name,make('bdi','where over soft',desc),result);b.title=row.original;b.setAttribute('aria-pressed',String(row===selected));
+   b.onclick=()=>{const prev=$('list').querySelector('[aria-pressed=true]');if(prev)prev.setAttribute('aria-pressed','false');selected=row;b.setAttribute('aria-pressed','true');showCurrent()};
+   b.ondblclick=()=>{if(row.candidates.length)openCompare()};
+   frag.append(b);
+  }$('list').append(frag);
+ }
+ showCurrent();
+}
+function showCurrent(){
+ $('detail').hidden=!selected;
+ for(const id of ['origin','dest'])text(id,'');
+ if(!selected)return;
+ const s=state(selected),n=selected.candidates.length;
+ text('origin',selected.original);
+ text('dest',s==='picked'?picks.get(selected.id):s==='unique'?selected.candidates[0]:s==='missing'?'Aucun fichier de même nom dans ce dossier.':n===1?'Nom répété dans le projet. Vérifie la prise.':'Vérifie les emplacements avant de retenir un lien.');
+ $('dest').className=s;$('compare').hidden=!n;$('undo').hidden=s!=='picked';
+ text('compare',n>1?'Comparer ('+n+')':'Vérifier la piste');
+}
+$('search').oninput=()=>{updateList();$('table').scrollTop=0};
+$('demo').onclick=showDemo;$('reset').onclick=fullReset;
+$('showHelp').onclick=()=>$('help').showModal();
+for(const close of document.querySelectorAll('[data-close]'))close.onclick=()=>close.closest('dialog').close();
+$('chooseSource').onclick=()=>$('source').click();
+$('chooseFolder').onclick=()=>$('folder').click();
+$('source').onchange=async()=>{
+ const file=$('source').files[0];$('source').value='';if(!file)return;
+ const token=++reading;status('Lecture du fichier…');$('chooseSource').disabled=$('chooseFolder').disabled=true;
+ try{
+  const loaded=await RaccordCore.read(file);if(token!==reading)return;
+  if(!loaded.length)throw Error('Aucune référence reconnue dans ce document.');
+  if(picks.size&&!confirm('Remplacer la session et oublier les choix en mémoire ?')){status();return}
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  fullReset();refs=loaded;sourceName=file.name;render(true);
+  status('Sélectionne le dossier à examiner. Même si la fenêtre parle d’envoi, les médias restent sur cet ordinateur.');
+ }catch(err){if(token===reading)status(message(err,'Impossible de lire ce projet. Vérifie le format et les droits de lecture.'),true)}
+ finally{if(token===reading){$('chooseSource').disabled=false;$('chooseFolder').disabled=demo||!refs.length}}
+};
+$('folder').onchange=()=>{
+ try{
+  const list=$('folder').files;if(!list.length||!refs.length||demo)return;
+  const root=list[0].webkitRelativePath.split('/')[0]||'Dossier sélectionné';
+  const all=RaccordCore.inventory(list);if(!all.length)throw Error('Ce dossier ne contient aucun fichier utilisable.');
+  const result=RaccordCore.match(refs,all);
+  if(picks.size&&!confirm('Changer de dossier et oublier les choix en mémoire ?'))return;
+  picks.clear();used.clear();selected=null;candidate=null;folderName=root;files=all;rows=result;status();render(true);
+ }catch(err){status(message(err,'Impossible de comparer ce dossier. Essaie un sous-dossier.'),true)}
+ finally{$('folder').value=''}
+};
+function renderPriority(row){
+ // Les pistes masquées par le filtre continuent de participer au calcul.
+ priority=RaccordCore.priority(RaccordCore.clues(row,row.candidates.map(path=>occupied(row,path))));
+ $('priority').hidden=!priority;
+ if(!priority)return;
+ const {index,reason,same,available,tied}=priority;
+ const excluded=row.candidates.length-available;
+ const folders=same===1?'1 dossier concordant':same+' dossiers concordants';
+ const explanations={
+  unavailable:'Toutes les pistes sont déjà retenues ailleurs.',
+  none:'Aucune piste disponible ne partage le dossier parent de la référence.',
+  tie:tied+' pistes disponibles sont à égalité en tête avec '+folders+'.',
+  priority:available===1?'Seule piste disponible, avec '+folders+'.':
+   same===1?'Seule cette piste disponible partage le nom du dossier parent avec la référence.':
+   folders+' de suite depuis le dossier parent. C’est le maximum parmi les pistes disponibles.' 
+ };
+ const note=!excluded||!available?'':excluded===1?' Une piste déjà retenue a été écartée.':
+  ' '+count(excluded,'piste')+' déjà retenues ont été écartées.';
+ $('priority').classList.toggle('uncertain',index===null);
+ text('priorityTitle',index===null?'Indéterminé':'P'+(index+1)+' à vérifier en premier');
+ text('priorityReason',explanations[reason]+note);
+}
+function renderCandidates(){
+ const row=selected,term=norm($('filterPath').value.trim()),frag=document.createDocumentFragment();
+ let total=0;
+ row.candidates.forEach((p,i)=>{
+  if(term&&!norm(p).includes(term))return;
+  total++;
+  const first=i===priority?.index;
+  const b=make('button',first?'candidate priority':'candidate');
+  b.disabled=occupied(row,p);b.setAttribute('aria-pressed',String(p===candidate));
+  b.append(icon('folder'),make('b','','P'+(i+1)),make('bdi','',p+(b.disabled?' · Déjà retenu ailleurs':'')));
+  if(first)b.append(make('span','mark','À vérifier'));
+  b.onclick=()=>{
+   if(candidate!==p&&$('model').value){resetAdvice();updateAsk()}
+   const old=$('options').querySelector('[aria-pressed=true]');if(old)old.setAttribute('aria-pressed','false');
+   candidate=p;b.setAttribute('aria-pressed','true');$('pick').disabled=false;
+  };frag.append(b);
+ });
+ const hidden=!!term&&priority?.index!=null&&!norm(row.candidates[priority.index]).includes(term);
+ $('filterNotice').hidden=!hidden;
+ text('filterNotice',hidden?'Le filtre masque la piste prioritaire. Efface le filtre pour la voir.':'');
+ if(!total)frag.append(make('p','small','Aucune piste avec ce filtre.'));
+ $('options').replaceChildren(frag);
+ $('pick').disabled=!candidate||occupied(row,candidate)||!!(term&&!norm(candidate).includes(term));
+}
+function openCompare(onlyModel=false){
+ if(!onlyModel&&(!selected||!selected.candidates.length))return;
+ resetAdvice();resetComparison();
+ const explain=active&&(onlyModel||canAsk());
+ $('advice').hidden=!explain;
+ $('tracks').hidden=onlyModel;
+ $('tracks').parentElement.style.gridTemplateColumns=onlyModel||!explain?'minmax(0,1fr)':'';
+ $('compareDialog').style.maxWidth=onlyModel?'460px':explain?'':'590px';
+ text('comparisonTitle',onlyModel?'Modèle local':'Comparer les emplacements');
+ text('aiHeading',onlyModel?'Serveur local':'Explication IA · facultative');
+ if(!onlyModel){
+  text('refPath',selected.original);
+  candidate=picks.get(selected.id)||null;
+  renderPriority(selected);renderCandidates();
+  const hint=active&&!explain?' L’explication IA est disponible pour 2 à 24 pistes.':'';
+  text('compareHint','Vérifie la prise dans ton logiciel avant de la retenir.'+hint);
+ }
+ updateAsk();
+ $('compareDialog').showModal();
+}
+$('compareDialog').onclose=()=>{
+ if(!$('compareDialog').open){resetAdvice();resetComparison()}
+};
+$('compare').onclick=()=>openCompare();
+$('filterPath').oninput=renderCandidates;
+$('pick').onclick=()=>{
+ if($('pick').disabled||!candidate||!selected||!selected.candidates.includes(candidate)||occupied(selected,candidate))return;
+ const prev=picks.get(selected.id);if(prev)used.delete(prev);
+ picks.set(selected.id,candidate);used.set(candidate,selected.id);
+ $('compareDialog').close();filter='all';render();revealSelected();
+};
+$('undo').onclick=()=>{
+ if(!selected)return;
+ used.delete(picks.get(selected.id));picks.delete(selected.id);filter='all';render();revealSelected();
+};
+function revealSelected(){const b=$('list').querySelector('[aria-pressed=true]');if(b)b.scrollIntoView({block:'nearest'})}
+$('report').onclick=()=>{
+ const c=counts();$('showPaths').checked=false;$('details').hidden=true;text('details','');$('summary').replaceChildren();
+ for(const key of Object.keys(names)){
+  const line=make('div');line.append(key==='all'?'Médias examinés':names[key],make('b',key,c[key]));$('summary').append(line);
+ }
+ $('bilan').showModal();
+};
+$('showPaths').onchange=()=>{
+ const show=$('showPaths').checked;$('details').hidden=!show;
+ text('details',show?rows.map(r=>names[state(r)]+' · '+r.original+(picks.has(r.id)?'\n  Choix   '+picks.get(r.id):r.state==='unique'?'\n  Piste   '+r.candidates[0]:'')).join('\n\n'):'');
+};
+$('bilan').onclose=()=>{text('details','');$('showPaths').checked=false;$('details').hidden=true};
+function canAsk(){return selected&&selected.candidates.length>=2&&selected.candidates.length<=24}
+function updateAsk(){
+ $('ask').hidden=$('tracks').hidden;
+ $('ask').disabled=!active||$('tracks').hidden||busy||!canAsk()||!$('model').value;
+ $('refresh').disabled=busy;$('model').disabled=busy||$('model').options.length===1;
+}
+function clearModels(){
+ $('model').replaceChildren(new Option('Choisir un modèle…',''));$('model').disabled=true;
+ text('endpoint',active?($('provider').value==='lmstudio'?'127.0.0.1:1234':'127.0.0.1:11434'):'');
+}
+$('local').hidden=$('engine').hidden=$('quit').hidden=!active;
+if(active){
+ $('local').onclick=()=>openCompare(true);
+ $('provider').onchange=()=>{resetAdvice();clearModels();updateAsk()};
+ $('model').onchange=()=>{resetAdvice();updateAsk()};
+ $('refresh').onclick=async()=>{
+  resetAdvice();const token=request;clearModels();busy=true;updateAsk();text('aiStatus','Recherche des modèles locaux…');
+  try{
+   const list=await window.RaccordLocal.models($('provider').value);if(token!==request)return;
+   for(const name of list)if(typeof name==='string'&&name)$('model').append(new Option(name,name));
+   text('aiStatus',$('model').options.length>1?'Choisis un modèle dans la liste.':'Aucun modèle local détecté. Vérifie le moteur sélectionné.');
+  }catch{if(token===request)text('aiStatus','Impossible de lister les modèles. Vérifie le serveur local et son port.')}
+  finally{if(token===request){busy=false;updateAsk()}}
+ };
+ $('ask').onclick=async()=>{
+  if(!$('compareDialog').open||$('tracks').hidden||!canAsk()||!$('model').value||busy)return;
+  resetAdvice();
+  const token=request,row=selected;busy=true;updateAsk();text('aiStatus','Explication en cours…');
+  try{
+   const reply=await window.RaccordLocal.advise($('provider').value,$('model').value,row,row.candidates.map(p=>occupied(row,p)));
+   if(token!==request||row!==selected||!$('compareDialog').open)return;
+   if(typeof reply!=='string'||!reply.trim())throw Error();
+   // Défense supplémentaire si le service local renvoie une réponse inattendue.
+   if(Array.from(reply).length>600||/[\p{N}<>\/\\@]/u.test(reply))
+     throw Error('Explication écartée. La priorité calculée par Raccord reste inchangée.');
+   $('answerLabel').hidden=false;$('aiStatus').classList.add('reply');
+   text('aiStatus',reply);
+  }catch(err){
+   const discarded='Explication écartée. La priorité calculée par Raccord reste inchangée.';
+   if(token===request)text('aiStatus',err?.message===discarded?discarded:'Explication indisponible. Le résultat de Raccord reste visible.');
+  }
+  finally{if(token===request){busy=false;updateAsk()}}
+ };
+ $('quit').onclick=async()=>{
+  if(picks.size&&!confirm('Quitter Raccord et oublier les choix en mémoire ?'))return;
+  fullReset();
+  try{await window.RaccordLocal.quit();document.body.replaceChildren(make('p','empty','Raccord est fermé. Tu peux fermer cet onglet.'))}
+  catch{status('Impossible de confirmer la fermeture du service. Ferme cet onglet et vérifie que Raccord est arrêté.',true)}
+ };
+}
+showDemo();
+})();
+</script>
+</body>
+</html>
+

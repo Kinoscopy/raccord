@@ -25,22 +25,34 @@ struct LinkRow: Identifiable {
         reference.split(whereSeparator: { $0 == "/" || $0 == "\\" })
     }
 
-    // The suffix can help a human distinguish two takes. It never eliminates
-    // a candidate, even if the last subfolders agree exactly.
-    func ranked() -> [String] {
-        let before = Self.components(original).reversed()
-        var ranks = [(position: Int, score: Int)]()
-        for (position, path) in candidates.enumerated() {
-            var shared = 0
-            let after: [Substring] = path.split(separator: "/")
-            for (a, b) in zip(before, after.reversed()) {
-                guard a == b else { break }
-                shared += 1
-            }
-            ranks.append((position, shared))
+    var parentFolders: [Substring] {
+        Array(Self.components(original).dropLast().reversed().prefix(32))
+    }
+    static func sharedParents(_ before: [Substring], with path: String) -> Int {
+        var count = 0
+        // L’inventaire est POSIX. Une barre oblique inverse peut y appartenir au nom.
+        for (a, b) in zip(before, path.split(separator: "/").dropLast().reversed()) {
+            guard a == b, a != ".", a != ".." else { break }
+            count += 1
         }
-        ranks.sort { $0.score == $1.score ? $0.position < $1.position : $0.score > $1.score }
-        return ranks.map { candidates[$0.position] }
+        return count
+    }
+
+    // Le même calcul sert au tri et à la priorité. L'ordre des égalités
+    // sert seulement à l'affichage, jamais à proposer un vainqueur.
+    func ranked() -> [String] { ordered().map { $0.path } }
+
+    func ordered() -> [(path: String, score: Int)] {
+        let folders = parentFolders
+        var ranked = [(position: Int, score: Int)]()
+        for (i, path) in candidates.enumerated() {
+            ranked.append((i, Self.sharedParents(folders, with: path)))
+        }
+        ranked.sort { left, right in
+            if left.score == right.score { return left.position < right.position }
+            return left.score > right.score
+        }
+        return ranked.map { (candidates[$0.position], $0.score) }
     }
 }
 

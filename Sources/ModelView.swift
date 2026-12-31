@@ -19,7 +19,7 @@ struct ModelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Kicker(brief == nil ? "Serveur sur ce Mac" : "Avis local · facultatif")
+                Kicker(brief == nil ? "Serveur sur ce Mac" : "Explication IA · facultative")
                 Spacer()
                 Text(panel.engine.endpoint).font(.system(size: 11, design: .monospaced)).foregroundStyle(Ink.muted)
             }
@@ -71,22 +71,22 @@ struct ModelView: View {
             if let brief {
                 HStack(spacing: 12) {
                     if panel.activity == nil {
-                        Button(panel.answer == nil ? "Demander un avis" : "Redemander") {
+                        Button(panel.answer == nil ? "Expliquer ce résultat" : "Réessayer") {
                             options.advice = false
                             panel.advise(brief)
                         }.buttonStyle(ActionStyle(primary: panel.selected != nil)).disabled(panel.selected == nil)
                     }
-                    Button(options.advice ? "Masquer les indices" : "Voir les indices") {
+                    Button(options.advice ? "Masquer le texte" : "Voir la demande") {
                         options.advice.toggle()
                     }.buttonStyle(.plain).foregroundStyle(Ink.blue)
                 }
-                Text("Indices envoyés sur demande, sans noms de fichiers, chemins ni contenu des médias.")
+                Text("Seul un constat général est envoyé au modèle, sans noms, chemins, scores ni numéros de piste.")
                     .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
             }
             if let work = panel.activity {
                 HStack {
                     ProgressView().controlSize(.small)
-                    Text(work == .listing ? "Recherche des modèles…" : "Comparaison en cours…")
+                    Text(work == .listing ? "Recherche des modèles…" : "Explication en cours…")
                     Spacer()
                     Button("Annuler") { panel.stop() }.buttonStyle(ActionStyle())
                 }
@@ -98,20 +98,20 @@ struct ModelView: View {
             if let brief {
                 if options.advice || panel.answer != nil {
                     Divider()
-                    Kicker(options.advice ? "Consigne et indices" : (still ? "Exemple d’avis simulé" : "Avis à vérifier"))
+                    Kicker(options.advice ? "Demande au modèle" : (still ? "Explication simulée" : "Explication IA · à vérifier"))
                     let text = options.advice ? brief.text : panel.answer
                     if still { response(text) } else { ScrollView { response(text) } }
                 }
             } else {
                 Divider()
-                Text("Dans À départager, ouvre Comparer pour demander un avis sur 2 à 24 pistes. Le choix du modèle reste en mémoire pendant la session.")
+                Text("Dans À départager, ouvre Comparer pour faire expliquer le résultat pour 2 à 24 pistes. Le choix du modèle reste en mémoire pendant la session.")
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Le serveur choisi peut conserver des journaux ou relayer des demandes. Raccord ne modifie pas ses réglages.")
                     .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if brief != nil {
-                Label("Tu gardes la décision finale.", systemImage: "hand.raised")
+                Label("Le choix reste entre tes mains.", systemImage: "hand.raised")
                     .foregroundStyle(Ink.mint).fontWeight(.medium)
             }
         }.font(.system(size: 12)).lineSpacing(2).padding(16)

@@ -18,7 +18,8 @@ extension BridgeFailure {
         case .invalid, .incompatible: return "Format ou modèle incompatible. Vérifie la version du serveur et le type de modèle."
         case .noModel: return "Aucun modèle compatible détecté. Charge un modèle de conversation local dans \(engine.name), puis actualise."
         case .changed: return "Le modèle a changé ou n’est plus chargé. Actualise la liste et choisis à nouveau."
-        case .emptyReply: return "Aucun avis lisible. Essaie un autre modèle de conversation."
+        case .unsafeReply: return "Explication écartée. La priorité calculée par Raccord reste inchangée."
+        case .emptyReply: return "Aucune explication lisible. Essaie un autre modèle de conversation."
         }
     }
 }
@@ -93,7 +94,8 @@ final class LocalPanel: ObservableObject {
                 if let name = self.selected, !list.contains(name) { self.selected = nil }
                 if list.isEmpty { self.error = .noModel }
             case (.compare, .answer(let reply)):
-                self.answer = reply
+                if Explanation.allowed(reply) { self.answer = reply }
+                else { self.error = .unsafeReply }
             case (_, .failure(let failure)):
                 if case .list = operation { self.models = []; self.selected = nil }
                 if failure == .changed { self.models = []; self.selected = nil }

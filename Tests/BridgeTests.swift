@@ -18,9 +18,9 @@ private final class SimulatedEngine: URLProtocol, @unchecked Sendable {
         case "/api/show":
             sample = #"{"capabilities":["completion"],"details":{"format":"gguf"}}"#
         case "/v1/chat/completions":
-            sample = #"{"choices":[{"message":{"content":"P1 en premier."}}]}"#
+            sample = #"{"choices":[{"message":{"content":"Un dossier commun est un indice."}}]}"#
         case "/api/chat":
-            sample = #"{"done":true,"message":{"content":"Indéterminé."}}"#
+            sample = #"{"done":true,"message":{"content":"La durée peut aider à distinguer les prises."}}"#
         default: fatalError("Route inattendue")
         }
         let http = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
@@ -40,7 +40,8 @@ struct BridgeTests {
                 let wire = String(decoding: body, as: UTF8.self)
                 precondition(!["Voix", "Interview", "Mix", ".wav", "Volumes", "Ancien"].contains { wire.contains($0) })
                 if path != "/api/show" {
-                    precondition(wire.contains("P1 · dossiers concordants = 1") && wire.contains("P2 · dossiers concordants = 0"))
+                    precondition(wire.contains("Seul Raccord établit la priorité") && wire.contains("Un seul emplacement disponible"))
+                    precondition(!["P1","P2","dossiers concordants =","same","taken"].contains { wire.contains($0) })
                 }
             }
             return try await Loopback.exchange(engine, path: path, body: body, mock: SimulatedEngine.self)
@@ -79,7 +80,7 @@ struct BridgeTests {
             panel.select(model)
             panel.advise(brief)
             try await waitForResult()
-            check(panel.answer == (engine == .lmStudio ? "P1 en premier." : "Indéterminé."))
+            check(panel.answer == (engine == .lmStudio ? "Un dossier commun est un indice." : "La durée peut aider à distinguer les prises."))
             panel.dismiss()
             check(panel.answer == nil)
         }

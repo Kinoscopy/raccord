@@ -27,6 +27,8 @@ final class Workspace: ObservableObject {
     @Published var selected: Int? = 0 { didSet { if oldValue != selected { updateCandidates() } } }
     @Published var candidate: String? = Example.files.first
     @Published private(set) var choices = [Example.files[0]]
+    @Published private(set) var comparison: ComparisonBrief?
+    @Published private(set) var priority: ComparisonBrief.Result?
     @Published private(set) var operation: String?
     @Published var failure: String?
     @Published var message: Page?
@@ -53,8 +55,14 @@ final class Workspace: ObservableObject {
     }
 
     private func updateCandidates() {
-        guard let row = active else { choices = []; candidate = nil; return }
-        choices = row.ranked()
+        guard let row = active else {
+            choices = []; candidate = nil; comparison = nil; priority = nil
+            return
+        }
+        let snapshot = Advice.rankedComparison(row: row, review: review)
+        choices = snapshot.paths
+        priority = snapshot.brief?.result
+        comparison = choices.count <= Advice.maximum ? snapshot.brief : nil
         candidate = review.chosen[row.id] ?? (row.state == .unique ? choices.first : nil)
     }
 

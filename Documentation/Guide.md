@@ -1,12 +1,18 @@
-# Raccord 1.2 • Retrouver les fichiers d’un projet
+# Raccord 1.3 • Retrouver les fichiers d’un projet
 
-Mac Apple Silicon, macOS 14 ou version ultérieure. L’application est signée localement. Elle ne bénéficie pas de la notarisation Apple. Si le système la bloque, garde les protections en place.
+Mac Apple Silicon et Intel, macOS 14 ou version ultérieure. L’application est signée localement. Elle ne bénéficie pas de la notarisation Apple. Si le système la bloque, garde les protections en place.
 
 ## Commencer par un exemple
 
 Lance Raccord et clique sur **À départager**. Sélectionne **Interview 02.wav**, puis **Comparer**. La prise existe dans deux dossiers fictifs, Voix et Mix. Choisis Voix, puis **Retenir ce lien**. Le bouton **Bilan** résume tes décisions.
 
 Pour tester le lecteur, ouvre **Choisir un fichier…** et sélectionne [Demonstration.als](../Exemples/Demonstration.als), puis **Choisir un dossier…** et sélectionne [Medias](../Exemples/Medias). Ce fichier de démonstration a été créé pour Raccord uniquement. Ne l’ouvre pas dans Live.
+
+## REAPER
+
+Sélectionne un projet texte .rpp dans Raccord. Le lecteur repère les lignes FILE dans les blocs SOURCE, y compris les sources imbriquées. Il ne valide pas toute la structure du projet et ne remplace aucun média. Les anciens chemins ne sont pas ouverts.
+
+Pour essayer sans projet personnel, ouvre [Demo-REAPER.rpp](../Exemples/Demo-REAPER.rpp) dans Raccord, choisis le dossier [Medias](../Exemples/Medias) et examine Ambiance.wav. Prise A est la priorité car le nom du dossier parent correspond. L’exemple sert uniquement au lecteur de Raccord.
 
 ## Ableton Live 12
 
@@ -32,20 +38,26 @@ Les fichiers REAPER en texte (.rpp), les exports Final Cut Pro XML (.fcpxml) et 
 
 Le bilan complet se consulte en activant **Inclure les noms et chemins privés**. Les destinations y sont relatives au dossier choisi. Une nouvelle sélection réussie remplace la recherche précédente. Une lecture annulée ou en erreur conserve la dernière session valide.
 
-## Comparer avec un modèle local
+## Vérifier la priorité
+
+**Comparer** fait apparaître la proposition de Raccord dès qu’il y a plusieurs emplacements. Le calcul part du dossier contenant le média, puis remonte tant que les noms des dossiers concordent. Les pistes déjà retenues pour une autre référence sont écartées. En cas d’égalité en tête ou si aucun dossier ne correspond, Raccord affiche **Indéterminé**. Le filtre ne change ni les numéros ni la priorité.
+
+Dans l’exemple, **Interview 02.wav** a une piste sous Voix et une autre sous Mix. Le projet attend Voix. La piste P1 est à examiner en premier. **Port au matin.wav** ne partage aucun dossier parent avec les pistes disponibles. Le résultat reste donc indéterminé. Dans les deux cas, écoute la prise dans ton logiciel avant de la retenir. On peut retenir un autre lien ou revenir sur son choix.
+
+## Obtenir une explication facultative
 
 1. Charge un modèle de conversation sur ce Mac et active le serveur local de LM Studio ou d’Ollama. Vérifie que les requêtes ne sont pas relayées à un autre appareil ou au cloud.
 2. Clique sur **Modèle local**, choisis le moteur puis **Actualiser** et sélectionne un modèle chargé. Le choix reste en mémoire.
-3. Pour 2 à 24 homonymes, **Comparer** montre les pistes et le sélecteur. Consulte les indices ou clique sur **Demander un avis**. La réponse apparaît directement dans la fenêtre. La décision reste manuelle.
+3. Pour 2 à 24 homonymes, **Comparer** montre les pistes et le sélecteur. Utilise **Voir la demande** pour lire le constat et la consigne. Clique sur **Expliquer ce résultat** pour les transmettre au modèle. La réponse apparaît directement dans la fenêtre. La décision reste manuelle.
 
-Le rapprochement des médias fonctionne aussi sans moteur. [Comment les indices sont préparés et transmis](Modeles-locaux.md).
+Le rapprochement des médias fonctionne aussi sans moteur. [Comment Raccord prépare le constat](Modeles-locaux.md).
 
 <a id="confidentialite"></a>
 ## Confidentialité
 
 Le document choisi est lu en mémoire. Les anciens chemins ne sont jamais ouverts. L’inventaire utilise uniquement les noms et les métadonnées accessibles dans le dossier sélectionné. Les montages réseau, liens symboliques, éléments cachés, paquets et emplacements cloud reconnus sont écartés. Choisis une copie locale si nécessaire.
 
-Raccord n’écrit pas de projet, ne crée aucun compte et n’envoie pas de statistiques. Seuls Actualiser et Demander un avis déclenchent un échange avec l’API du moteur local. Le serveur peut enregistrer des journaux. **Effacer** vide la session en mémoire. Les fenêtres système, le Finder et le presse-papiers si tu copies du texte relèvent de macOS.
+Raccord n’écrit pas de projet, ne crée aucun compte et n’envoie pas de statistiques. Seuls Actualiser et Expliquer ce résultat déclenchent un échange avec l’API du moteur local. Le serveur peut enregistrer des journaux. **Effacer** vide la session en mémoire. Les fenêtres système, le Finder et le presse-papiers si tu copies du texte relèvent de macOS.
 
 Les documents de référence sont limités à 8 Mio en entrée, le XML ALS décompressé à 64 Mio et les références distinctes à 5 000. Le dossier est limité à 50 000 entrées et 32 niveaux. Le fichier d’entrée .als doit être un flux gzip unique contenant le XML UTF-8 attendu ou un XML UTF-8 brut.
 

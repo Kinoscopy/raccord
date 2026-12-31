@@ -3,23 +3,20 @@ import Foundation
 enum Advice {
     static let maximum = ComparisonBrief.maximum
 
-    static func prepare(row: LinkRow, paths: [String], review: Review) -> String? {
-        brief(row: row, paths: paths, review: review)?.text
+    /// Tri et scores calculés ensemble et conservés lors d'un filtrage visuel.
+    static func rankedComparison(row: LinkRow, review: Review) -> (paths: [String], brief: ComparisonBrief?) {
+        let options = row.ordered()
+        let paths = options.map { $0.path }
+        guard options.count >= 2 else { return (paths, nil) }
+        let clues = options.map { item in
+            ComparisonBrief.Clue(same: item.score, taken: review.inUse(item.path, except: row.id))
+        }
+        return (paths, ComparisonBrief(clues: clues))
     }
 
     static func brief(row: LinkRow, paths: [String], review: Review) -> ComparisonBrief? {
-        guard (2...maximum).contains(paths.count),
-              paths == row.ranked() else { return nil }
-        let oldFolders = LinkRow.components(row.original).dropLast().reversed()
-        let clues = paths.map { path in
-            let folders = path.split(separator: "/").dropLast().reversed()
-            var same = 0
-            for (a, b) in zip(oldFolders, folders) {
-                guard a == b, a != ".", a != ".." else { break }
-                same += 1
-            }
-            return ComparisonBrief.Clue(same: min(32, same), taken: review.inUse(path, except: row.id))
-        }
-        return ComparisonBrief(clues: clues)
+        guard (2...maximum).contains(paths.count) else { return nil }
+        let comparison = rankedComparison(row: row, review: review)
+        return comparison.paths == paths ? comparison.brief : nil
     }
 }

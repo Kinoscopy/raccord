@@ -23,6 +23,15 @@ struct WorkspaceTests {
         check(w.review.chosen.count == 1, "Choix initial")
         w.filter = .check
         check(w.visible.count == 2 && w.candidate == nil && w.choices.count == 2, "Doublons")
+        check(w.priority?.index == nil && w.priority?.reason == ComparisonBrief.Reason.none, "Sans indice")
+        w.selected = 5
+        check(w.priority?.index == 0 && w.candidate == nil && w.review.chosen[5] == nil, "Pas de sélection automatique")
+        w.choose(w.choices[1])
+        check(w.review.chosen[5] == "Mix/Interview 02.wav", "Une autre piste peut être retenue explicitement")
+        w.filter = nil
+        w.selected = 5
+        w.choose(nil)
+        check(w.candidate == nil && w.priority?.index == 0, "Priorité indépendante du retrait")
         w.filter = nil
         w.query = "Piano"
         check(w.visible.count == 1 && w.active?.name == "Thème piano.aif", "Filtre texte")

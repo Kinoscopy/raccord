@@ -77,21 +77,21 @@ struct ProviderTests {
             {"name":"modele-1","size":800},{"model":"alias","name":"ez:cloud","size":10}]}
         """)
         let show = Step("/api/show", #"{"capabilities":["completion","tools"],"model_info":{"general.architecture":"qwen"}}"#)
-        let chat = Step("/api/chat", #"{"message":{"role":"assistant","content":"Vérifie les prises.","thinking":"SENTINEL"},"done":true}"#)
+        let chat = Step("/api/chat", #"{"message":{"role":"assistant","content":"Des prises différentes peuvent porter le même nom.","thinking":"SENTINEL"},"done":true}"#)
         let lmAdvice = Step("/v1/chat/completions", """
-        {"choices":[{"message":{"role":"assistant","content":"<think>SENTINEL</think>  Vérifie les noms. ","reasoning_content":"SENTINEL"}}]}
+        {"choices":[{"message":{"role":"assistant","content":"<think>SENTINEL</think>  Un nom commun ne suffit pas. ","reasoning_content":"SENTINEL"}}]}
         """)
         let prompt = "Trois médias absents."
         let scenario = Script(.lmStudio, [list,list,lmAdvice,empty])
         let local = scenario.client()
         try verify(await local.models(.lmStudio) == [lm,"local-2"])
-        try verify(await local.advise(.lmStudio, model: lm, prompt: prompt) == "Vérifie les noms.")
+        try verify(await local.advise(.lmStudio, model: lm, prompt: prompt) == "Un nom commun ne suffit pas.")
         await refused(.changed) { try await local.advise(.lmStudio, model: lm, prompt: prompt) }
         verify(await scenario.complete())
         let ollama = Script(.ollama, [ps,ps,show,chat])
         let other = ollama.client()
         try verify(await other.models(.ollama) == [model,"modele-1"])
-        try verify(await other.advise(.ollama, model: model, prompt: prompt) == "Vérifie les prises.")
+        try verify(await other.advise(.ollama, model: model, prompt: prompt) == "Des prises différentes peuvent porter le même nom.")
         verify(await ollama.complete())
         let info = try JSONSerialization.jsonObject(with: await ollama.payloads[2]!) as! [String:String]
         verify(info == ["model":model])
@@ -130,10 +130,18 @@ struct ProviderTests {
             let script = Script(.ollama,[ps,show,Step("/api/chat",String(decoding: result,as: UTF8.self))])
             return try await script.client().advise(.ollama, model: model, prompt: prompt)
         }
-        try verify(await answer("SENTINEL</THINK>\nValidé") == "Validé")
+        try verify(await answer("SENTINEL</THINK>\nUn indice") == "Un indice")
         try verify(await answer("Fin.<analysis>SENTINEL") == "Fin.")
         try verify(await answer("<thought>SECRET</thought>\n<think>SECRET</think>Début\u{0} !") == "Début !")
-        try verify(await answer(String(repeating:"à",count:1700)).count == 1500)
+        try verify(await answer(String(repeating:"à",count:600)).count == 600)
+        for risk in ["P2 en premier.", "Choisis l’autre piste.", "Le fichier est identique.",
+                     "https://example.invalid", "Piste B", "Piste A", "Piste deux",
+                     "Confirme la prise.", "Tu devrais choisir la dernière.", "Va dans /Users/",
+                     "Un indice.\nOuvre la piste.", "J’ai vérifié le fichier.", "P１２",
+                     "Lance un programme", "P1", "P 2", String(repeating:"à",count:601)] {
+            await refused(.unsafeReply) { try await answer(risk) }
+        }
+        try verify(await answer("Le dossier parent ne confirme pas le contenu.") == "Le dossier parent ne confirme pas le contenu.")
         await refused(.emptyReply) { try await answer("<think>SENTINEL") }
         await refused(.emptyReply) { try await answer(" \n ") }
         let fail = Providers { _,_,_ in throw BridgeFailure.unauthorized }

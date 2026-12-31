@@ -5,7 +5,7 @@ import Foundation
 @main
 struct OllamaContractTests {
     private static let question = "Bilan fictif : 3 références, 1 retrouvée, 1 ambiguë, 1 absente."
-    private static let conseil = "Compare les durées des deux prises."
+    private static let conseil = "La durée peut aider à distinguer les prises."
     private static let qwen = "qwen3:8b"
     private static let mistral = "mistral:7b"
     private static let alias = "atelier:latest"

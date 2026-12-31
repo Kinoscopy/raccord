@@ -1,17 +1,13 @@
-# Essayer Raccord sans ses propres fichiers
+# Essayer Raccord 1.3 avec REAPER ou Live 12
 
-Choisissez `Demonstration.als` dans Raccord, puis le dossier `Medias`. Les trois noms représentent des cas fictifs. L’extrait sert à tester la lecture des chemins dans Raccord. **Ce n’est pas un projet à ouvrir dans Ableton Live.**
+Décompresse tous les fichiers ensemble. Dans **Raccord**, sélectionne **Demo-REAPER.rpp** ou **Demonstration.als**, puis le dossier **Medias**. Ces extraits fictifs servent uniquement au lecteur de Raccord. Ne les ouvre pas comme projets dans une station audio.
 
-| Référence | Ce que contient le dossier |
+| Référence | Résultat attendu |
 | --- | --- |
-| Signal & témoin.wav | Une correspondance dans `Samples/Imported`. Le nom vérifie aussi le décodage de l’esperluette et des accents. |
-| Ambiance.wav | Deux candidats, dans `Prise A` et `Prise B`. Le nom seul ne permet pas de choisir. |
+| Signal & témoin.wav | Un seul fichier de ce nom dans Samples/Imported. |
+| Ambiance.wav | Deux pistes, dans Prise A et Prise B. Dans le RPP, le nom du dossier parent donne la priorité à Prise A. |
 | Voix absente.wav | Aucune correspondance. |
 
-## Origine et reproduction
+Raccord n’ouvre pas les anciens chemins inscrits dans ces extraits. Dans le comparateur, essaie de filtrer la liste, de retenir un lien puis de retirer ce choix. Une priorité sert à orienter la vérification. La reconnexion reste manuelle dans ton logiciel.
 
-Tout est généré localement à partir de valeurs fictives. Les trois WAV sont silencieux, de même contenu, en PCM mono 16 bits à 48 kHz pendant un dixième de seconde. Aucun échantillon musical ni projet tiers n’est inclus.
-
-L’archive gzip contient un XML UTF-8 réduit aux éléments utiles au test. Chaque clip possède une paire de chemins absolu et relatif pour un même fichier. La [description du format observé dans Live 12](https://github.com/vividfeverdreams/ableton-warp-grid/blob/main/references/als-format.md) et la [documentation des références audio](https://fileformats.org/audio/music-project/als/clips/) ont été consultées le 30 décembre 2026. Ces sources indépendantes ne constituent pas une spécification officielle. Le test ne suppose aucune interprétation du nombre `RelativePathType`.
-
-Pour reproduire le jeu, placez une copie de `Generer.py` dans un dossier vide puis exécutez `python3 -B Generer.py` avec Python 3.9 ou ultérieur. Aucun module externe n’est nécessaire. Le générateur fixe la date de l’en-tête gzip à zéro et refuse d’écraser un fichier différent.
+Les trois WAV sont des fichiers synthétiques silencieux, mono, 16 bits, 48 kHz et d’une durée de 0,1 seconde. Aucun enregistrement personnel n’est inclus.

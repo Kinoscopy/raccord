@@ -1,5 +1,13 @@
 # Versions de Raccord
 
+## 1.3.0 · Bêta 1 · 31 décembre 2026
+
+- [Applications Mac, Windows, version HTML et exemples](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.0-beta.1).
+- Priorité calculée hors ligne. Les pistes déjà retenues sont exclues. Une égalité ou l’absence d’indices donne un résultat indéterminé.
+- Facultative, l’explication de LM Studio ou d’Ollama porte sur un constat général sans numéros ni scores. Elle ne modifie aucun choix.
+- Exemple REAPER, tests du lecteur RPP et vérification de 37 440 combinaisons par implémentation.
+- [Essais Windows sur données fictives avec Mistral et Qwen](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml).
+
 ## 1.2.0 · Téléchargements de la bêta · 31 décembre 2026
 
 - [Fichier HTML autonome et applications à décompresser](https://github.com/Kinoscopy/raccord/releases/tag/v1.2.0-beta.1).

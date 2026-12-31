@@ -1,22 +1,11 @@
-# Raccord 1.2 · Bêta 1
+# Raccord 1.3 · Bêta 1
 
-Deux prises portent le même nom. Laquelle écouter en premier quand un projet a changé de disque ? Raccord compare les références et les emplacements. Tu rétablis toi-même le lien dans ton logiciel.
+[Télécharger la bêta](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.0-beta.1) · [Essayer la page HTML hors ligne](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-Portable.zip) · [Essayer REAPER et Live 12](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-Exemples.zip)
 
-**[Téléchargements Mac, Windows et HTML](https://github.com/Kinoscopy/raccord/releases/tag/v1.2.0-beta.1)** · Pour démarrer sans installation, [extrais le ZIP portable](https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/Raccord-1.2-Portable.zip) puis ouvre le fichier HTML. L’interface est en français. Aucune IA ni aucun abonnement ne sont nécessaires pour comparer les fichiers.
+Dans la démo, ouvre **Comparer** sur **Interview 02.wav**, puis sur **Port au matin.wav**. Une piste doit être proposée dans le premier cas. Dans le second, le résultat reste indéterminé. Tu gardes la décision finale.
 
-## Un premier essai sans données personnelles
+Pour le test REAPER, ouvre **Demo-REAPER.rpp** dans Raccord, choisis **Medias**, puis examine **Ambiance.wav**. Raccord doit proposer **Prise A** sans sélectionner de fichier. [Autres vérifications](Exemples/README.md)
 
-1. Sur la [page de présentation](README.md), compare les deux prises fictives. Pour essayer une application avec le choix du modèle, consulte les limites indiquées pour ton système puis choisis son ZIP.
-2. Dans la démonstration intégrée, sélectionne **À départager**, **Interview 02.wav** et **Comparer**. Quelle piste vérifierais-tu en premier ?
-3. Pour poursuivre le test, choisis une piste puis **Retenir ce lien**. Vérifie le bilan et retire ton choix. Le projet reste intact.
+Sur Mac ou Windows, si tu utilises déjà LM Studio ou Ollama en local, tu peux demander une explication. Une réponse écartée laisse la priorité inchangée. [Tests Windows](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml)
 
-## Ce qui nous intéresse
-
-- **Utilité** — réutiliserais-tu le comparateur sur un autre projet ? Qu’est-ce qui a manqué pour faire ton choix ?
-- **Live 12** — un Set de test enregistré dans Live avec un seul WAV produit-il une référence ? La lecture ALS reste expérimentale.
-- **Ollama** — si tu l’utilises déjà en mode local, [essaie le sélecteur](Documentation/Ollama.md). Le modèle apparaît-il et obtiens-tu une réponse ? Les tests de compatibilité sont pour le moment simulés.
-- **LM Studio** — deux échanges avec un modèle local Qwen ont abouti lors d’essais séparés. Le lancement du service intégré depuis l’application signée reste à confirmer.
-
-Dans le [fil de la bêta](https://github.com/Kinoscopy/raccord/issues/1), précise si tu as essayé la capture, la version HTML, Windows ou Mac. Une phrase suffit. N’envoie ni média, ni chemin de fichier, ni capture, ni journal. Le formulaire est public.
-
-[Guide et limites](Documentation/Guide.md) · [Vérifications](Documentation/Verification.md) · [English](README.en.md)
+[Signaler un problème](https://github.com/Kinoscopy/raccord/issues/new/choose). Indique ta plateforme, la version de Raccord et le résultat obtenu, sans fichier, capture, chemin ni journal. Le formulaire est public.
