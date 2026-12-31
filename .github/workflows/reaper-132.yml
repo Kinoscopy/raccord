@@ -1,0 +1,503 @@
+name: Raccord 1.3.2 - REAPER sur Windows avec Mistral et Qwen
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reaper-132.yml']
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Engine to verify
+        type: choice
+        options: [both, ollama, lmstudio]
+        default: both
+      model:
+        description: Local instruct model, Q4_K_M
+        type: choice
+        options: [both, mistral, qwen]
+        default: both
+      architecture:
+        description: Windows architecture
+        type: choice
+        options: [both, x64, ARM64]
+        default: both
+
+permissions: {}
+
+jobs:
+  integration:
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == '68122b10e41dd1fb26aa50450aa0d10b7bd787be')
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(inputs.engine == 'ollama' && '["ollama"]' || inputs.engine == 'lmstudio' && '["lmstudio"]' || '["ollama","lmstudio"]') }}
+        model: ${{ fromJSON(inputs.model == 'mistral' && '["mistral"]' || inputs.model == 'qwen' && '["qwen"]' || '["mistral","qwen"]') }}
+        arch: ${{ fromJSON(inputs.architecture == 'x64' && '["x64"]' || inputs.architecture == 'ARM64' && '["ARM64"]' || '["x64","ARM64"]') }}
+    name: ${{ matrix.model }} / ${{ matrix.provider }} / ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'ARM64' && 'windows-11-arm' || 'windows-2025' }}
+    timeout-minutes: 32
+    env:
+      TEST_MODEL: ${{ matrix.model }}
+      PLATFORM: ${{ matrix.arch }}
+      PROVIDER: ${{ matrix.provider }}
+      PYTHONUTF8: '1'
+      GOTOOLCHAIN: local
+      GOPROXY: 'off'
+      GOWORK: 'off'
+      GOTELEMETRY: 'off'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '2048'
+      LMS_NO_MODIFY_PATH: '1'
+    steps:
+      - name: Check published files and prepare the isolated Windows launcher
+        id: assets
+        shell: python
+        run: |
+          import hashlib, os, subprocess, sys, urllib.request, zipfile
+          from pathlib import Path
+          base = 'https://github.com/Kinoscopy/raccord/releases/download/v1.3.2-beta.1/'
+          arch = os.environ['PLATFORM']
+          if os.environ['RUNNER_ARCH'].upper() != arch.upper():
+              raise SystemExit('Runner architecture mismatch')
+          def unpack(name, digest):
+              file = Path(name)
+              urllib.request.urlretrieve(base + name, file)
+              if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+                  raise SystemExit('Release checksum mismatch')
+              with zipfile.ZipFile(file) as z:
+                  z.extractall()
+          digests = {'x64':'446a790c3205610a12a7584e86c29f18d967ed324dab6d860cb2895da87c9f3e',
+                     'ARM64':'04f2546c847e2e91d93675d89975a4595a00c049bfe21f10d1c3b113bb06d04f'}
+          unpack('Raccord-1.3.2-beta-Windows-'+arch+'.zip', digests[arch])
+          unpack('Raccord-1.3.2-Sources.zip', '5f3a53e7687c998d7ef52567d5b303005036ac1a561c4b039fa5e8c1cb276cc9')
+          subprocess.run([sys.executable,'-I','-B','Raccord-1.3.2/PC/assembler.py'],check=True)
+          if Path('Raccord-1.3.2/PC/fenetre.html').read_bytes() not in Path('Raccord.exe').read_bytes():
+              raise SystemExit('Embedded page mismatch')
+          subprocess.run(['node','Raccord-1.3.2/PC/combinaisons.js'],check=True,timeout=60)
+          # Exercise the shipped RPP reader and priority calculation on fixtures, not a mock parser.
+          import json, re
+          context=subprocess.run(['node','Raccord-1.3.2/TestsWeb/reaper132.js'],check=True,capture_output=True,timeout=60)
+          if json.loads(context.stdout)!={'ok':True,'checks':25}:raise SystemExit('REAPER metadata or document checks failed')
+          print('PASS: 25 REAPER project, backup and track checks')
+          result=subprocess.run(['node','Raccord-1.3.2/TestsWeb/reaper13.js'],check=True,
+                                capture_output=True,timeout=60)
+          rpp=json.loads(result.stdout)
+          assert [x['id'] for x in rpp]==['RPP-WIN','RPP-TAKEN','RPP-TIE','RPP-NONE']
+          assert [x['expected'] for x in rpp]==['P1','P2','I','I']
+          Path('rpp.json').write_bytes(result.stdout)
+          print('PASS: REAPER RPP parser, synthetic candidates, exclusions and abstentions')
+          # Serve the production UI through the original Go service. Only replace
+          # ShellExecuteW with a private pipe to the test client on the same runner.
+          Path('Raccord-1.3.2/PC/ci.go').write_text("""
+          package main
+          import ("fmt"; "os")
+          func main() {
+              err := lancer(func(addr string)bool{fmt.Println(addr);return true})
+              if err != nil {os.Exit(1)}
+          }
+          """,encoding='utf-8')
+          subprocess.run(['go','build','-buildvcs=false','-trimpath','-o','ci.exe','Raccord-1.3.2/PC/ci.go',
+                          'Raccord-1.3.2/PC/serveur.go','Raccord-1.3.2/PC/fournisseur.go'],check=True,timeout=240)
+          print('PASS: SHA-256, native architecture, identical UI and original provider code')
+
+      - name: Observe automatic connection to the original EXE without contacting it
+        id: browser
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath (Resolve-Path .\Raccord.exe).Path -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(32)
+            $connected = $false
+            do {
+              if ($p.HasExited) { throw 'Application stopped' }
+              Start-Sleep -Milliseconds 500
+              $conns = @(Get-NetTCPConnection -OwningProcess $p.Id -ErrorAction SilentlyContinue)
+              $listeners = @($conns | Where-Object { $_.State -eq 'Listen' })
+              if ($listeners.Count -gt 0) {
+                if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -ne '127.0.0.1') { throw 'Unexpected listener' }
+                $connected = @($conns | Where-Object {
+                  $_.State -eq 'Established' -and $_.LocalPort -eq $listeners[0].LocalPort -and $_.RemoteAddress -eq '127.0.0.1'
+                }).Count -gt 0
+              }
+            } until ($connected -or (Get-Date) -ge $limit)
+            if ($connected) { $result = 'automatic local connection observed' }
+            else { $result = 'default browser not confirmed on this runner' }
+            Write-Output $result
+            "observation=$result" >> $env:GITHUB_OUTPUT
+          } finally {
+            if (!$p.HasExited) { $p.Kill(); $null = $p.WaitForExit(5000) }
+          }
+
+      - name: Verify engine archives on this disposable Windows runner
+        id: setup
+        shell: python
+        run: |
+          import hashlib, os, re, subprocess, zipfile
+          from pathlib import Path
+          def retrieve(url, filename, digest, algorithm='sha256'):
+              print('Downloading',Path(filename).name,flush=True)
+              subprocess.run(['curl.exe','-q','--fail','--silent','--show-error','--location',
+                  '--proto','=https','--retry','2','--max-time','260','-o',filename,url], check=True,timeout=360)
+              with open(filename,'rb') as f:
+                  if hashlib.file_digest(f,algorithm).hexdigest()!=digest.lower():
+                      raise SystemExit('Checksum mismatch for '+Path(filename).name)
+          arch = os.environ['PLATFORM']
+          if os.environ['PROVIDER']=='ollama':
+              version='v0.40.26'
+              cpu,sha={'x64':('amd64','29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891'),
+                       'ARM64':('arm64','fe1fd4d173883f2f4cc2dee2b33df05412afdc7ca4635690a3048aaa67687984')}[arch]
+              url='https://github.com/ollama/ollama/releases/download/'+version+'/ollama-windows-'+cpu+'.zip'
+              retrieve(url,'engine.zip',sha)
+          else:
+              # Pinned full package. Same SHA-512 manifest and bootstrap as the official installer.
+              version='0.1.6-1'
+              url='https://llmster.lmstudio.ai/download/'+version+'-win32-'+arch.lower()+'.full'
+              for suffix in ('.zip.sha512','.sha512'):
+                  f=subprocess.run(['curl.exe','-q','-fsSL','--proto','=https','--retry','2','--max-time','40',url+suffix],capture_output=True,timeout=130)
+                  if f.returncode==0 and re.fullmatch(rb'[A-Fa-f0-9]{128}',f.stdout.strip()):
+                      sha=f.stdout.decode().strip()
+                      break
+              else:
+                  raise SystemExit('Official llmster SHA-512 manifest unavailable')
+              retrieve(url+'.zip','engine.zip',sha,'sha512')
+              family = os.environ['TEST_MODEL']
+              name,hashval = {
+                  'mistral': ('Mistral-7B-Instruct-v0.3','1270d22c0fbb3d092fb725d4d96c457b7b687a5f5a715abe1e818da303e562b6'),
+                  'qwen': ('Qwen2.5-7B-Instruct','65b8fcd92af6b4fefa935c625d1ac27ea29dcb6ee14589c55a8f115ceaaa1423')
+              }[family]
+              filename=name+'-Q4_K_M.gguf'
+              staging=Path.home()/'raccord-staging'
+              staging.mkdir(exist_ok=True)
+              retrieve('https://huggingface.co/bartowski/'+name+'-GGUF/resolve/main/'+filename,
+                       str(staging/filename),hashval)
+              print('Verified local GGUF',hashval,flush=True)
+          print('Engine package verified:',os.environ['PROVIDER'],version)
+          with zipfile.ZipFile('engine.zip') as z: z.extractall('engine')
+          Path('engine.zip').unlink()
+
+      - name: Verify the REAPER demo, project and backup with six real suggestions
+        id: inference
+        shell: python
+        run: |
+          import json, os, re, shutil, socket, subprocess, time, urllib.request, urllib.error, urllib.parse
+          from pathlib import Path
+          from contextlib import ExitStack
+          provider = os.environ['PROVIDER']
+          family = os.environ['TEST_MODEL']
+          archive = {'mistral':'Mistral-7B-Instruct-v0.3','qwen':'Qwen2.5-7B-Instruct'}[family]
+          model = Path.home()/'raccord-staging'/(archive+'-Q4_K_M.gguf')
+          temp = Path(os.environ['RUNNER_TEMP'])
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def stage(label):
+              print(label,flush=True)
+              with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
+                  print('stage='+label,file=f)
+          def fetch(url,payload=None,timeout=10):
+              req=urllib.request.Request(url, data=None if payload is None else json.dumps(payload).encode(),
+                  headers={'Content-Type':'application/json'})
+              with opener.open(req,timeout=timeout) as response:
+                  return json.load(response)
+          def ready(url,key):
+              for _ in range(60):
+                  try:
+                      reply=fetch(url,timeout=2)
+                      if key in reply: return reply
+                  except (OSError,ValueError): pass
+                  time.sleep(1)
+              raise SystemExit('Local server did not start')
+          def cli(*cmd,optional=False,timeout=125):
+              result=subprocess.run(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
+              if result.returncode:
+                  # Only return diagnostic keywords. No application output, private paths or generated text.
+                  out=result.stdout.decode('utf-8','replace').lower()
+                  tags=[t for t in ['timeout','failed','not found','no compatible','avx','unsupported','runtime','download',
+                      'unknown option','no match','not running','permission','connect','network','unrecognized','cpu','disconnected',
+                      'unavailable','invalid','memory','already running','already installed','no such','no models'] if t in out]
+                  print('CLI diagnostic:',str(cmd[1]),result.returncode,', '.join(tags))
+                  if not optional: raise SystemExit('Command failed: '+cmd[1])
+              return result.returncode==0
+          def stop(p):
+              if p.poll() is None:
+                  p.terminate()
+                  try: p.wait(8)
+                  except subprocess.TimeoutExpired: p.kill()
+          def start_ollama(stack):
+              tag,dig={
+                  'mistral':('mistral:7b-instruct-v0.3-q4_K_M','6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf'),
+                  'qwen':('qwen2.5:7b-instruct-q4_K_M','845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e')
+              }[family]
+              base='http://127.0.0.1:11434/api/'
+              os.environ['OLLAMA_MODELS'] = str(Path(os.environ['RUNNER_TEMP'])/'raccord-models')
+              exe = next(Path('engine').rglob('ollama.exe')).resolve()
+              p = subprocess.Popen([exe,'serve'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              stack.callback(stop,p)
+              for _ in range(45):
+                  if p.poll() is not None: raise SystemExit('Ollama exited')
+                  try:
+                      if fetch(base+'ps',timeout=2)['models']==[]: break
+                  except (OSError,ValueError): pass
+                  time.sleep(1)
+              else: raise SystemExit('Expected an empty local Ollama server')
+              print('Pulling public model',tag,flush=True)
+              for attempt in range(2):
+                  try:
+                      status = fetch(base+'pull',{'model':tag,'stream':False},timeout=360)
+                      if status.get('status')=='success': break
+                  except urllib.error.HTTPError as error:
+                      reason = error.read(2048).decode('utf-8','replace').lower()
+                      reasons = [w for w in ('not found','manifest','timeout','quota','429','403','space','network','checksum','unauthorized') if w in reason]
+                      print('Pull HTTP',error.code,','.join(reasons),flush=True)
+                  except OSError as error:
+                      print('Pull failure',type(error).__name__,flush=True)
+                  time.sleep(4)
+              else: raise SystemExit('Model download failed')
+              models = fetch(base+'tags')['models']
+              if len(models)!=1 or models[0]['name'].lower()!=tag.lower():
+                  raise SystemExit('Unexpected model name')
+              digest = models[0]['digest'].removeprefix('sha256:')
+              if not re.fullmatch('[a-f0-9]{64}',digest) or digest!=dig:
+                  raise SystemExit('Manifest differs from the Ollama catalog prefix')
+              print('Ollama manifest',digest,flush=True)
+              fetch(base+'generate',{'model':tag,'prompt':'','stream':False,'keep_alive':'25m',
+                  'options':{'num_ctx':2048,'num_gpu':0}},timeout=125)
+              loaded = fetch(base+'ps')['models']
+              if len(loaded)!=1 or loaded[0]['digest'].removeprefix('sha256:')!=digest:
+                  raise SystemExit('Unexpected loaded model')
+              return loaded[0].get('model') or loaded[0]['name']
+          def start_lmstudio(stack):
+              os.environ['LMS_BOOTSTRAP_INSTALL_SH']='1'
+              cli(Path('engine/llmster.exe').resolve(),'bootstrap')
+              del os.environ['LMS_BOOTSTRAP_INSTALL_SH']
+              cmd=Path.home()/'.lmstudio'/'bin'/'lms.exe'
+              if not cmd.is_file(): raise SystemExit('The LM Studio CLI was not found')
+              stage('LM Studio llmster installed on the temporary runner')
+              # Avoid interactive lms import. Stage the verified GGUF before the daemon indexes models.
+              # https://lmstudio.ai/docs/app/advanced/import-model
+              dest=Path.home()/'.lmstudio'/'models'/'bartowski'/(archive+'-GGUF')
+              dest.mkdir(parents=True,exist_ok=True)
+              model.rename(dest/model.name)
+              stage('LM Studio GGUF placed in the local model directory')
+              cli(cmd,'daemon','up')
+              stack.callback(lambda: cli(cmd,'daemon','down',optional=True,timeout=30))
+              stage('LM Studio daemon running')
+              cli(cmd,'server','start','--bind','127.0.0.1','--port','1234')
+              url='http://127.0.0.1:1234/api/v1/models'
+              ready(url,'models')
+              stage('LM Studio REST server on loopback')
+              keys=[]
+              for _ in range(15):
+                  keys=[m['key'] for m in fetch(url)['models'] if m.get('type')=='llm' and family in m['key'].lower()]
+                  if keys: break
+                  time.sleep(1)
+              if len(keys)!=1: raise SystemExit('Expected one matching local GGUF')
+              name='raccord-'+family
+              stage('LM Studio GGUF indexed')
+              args=[cmd,'load',keys[0],'--gpu','off','--context-length','2048','--identifier',name,'--yes']
+              if not cli(*args,optional=True):
+                  stage('Requesting compatible official llama.cpp runtime')
+                  cli(cmd,'runtime','get','llama.cpp','--yes',timeout=200,optional=True)
+                  cli(*args)
+              if not any(i.get('id')==name for m in fetch(url)['models'] for i in m.get('loaded_instances',[])):
+                  raise SystemExit('LM Studio did not load the model')
+              return name
+          def send(path, data=None, method=None, timeout=50):
+              body = None if data is None else json.dumps(data).encode()
+              req = urllib.request.Request(root + path, data=body, method=method, headers={'Content-Type':'application/json'})
+              with opener.open(req, timeout=timeout) as response:
+                  return json.load(response)['value']
+          def launch():
+              global root
+              for kind, var, exe, options in [
+                  ('chrome','CHROMEWEBDRIVER','chromedriver.exe','goog:chromeOptions'),
+                  ('MicrosoftEdge','EDGEWEBDRIVER','msedgedriver.exe','ms:edgeOptions')]:
+                  driver = shutil.which(exe) or str(Path(os.getenv(var,'-')) / exe)
+                  if not Path(driver).is_file():
+                      continue
+                  with socket.socket() as sock:
+                      sock.bind(('127.0.0.1',0))
+                      port = sock.getsockname()[1]
+                  root = 'http://127.0.0.1:' + str(port)
+                  proc = subprocess.Popen([driver,'--port='+str(port)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      for _ in range(50):
+                          try:
+                              if send('/status',timeout=1)['ready']: break
+                          except OSError: time.sleep(.2)
+                      args = ['--headless=new','--no-first-run','--disable-background-networking','--window-size=1280,900']
+                      caps = {'browserName':kind,options:{'args':args}}
+                      session = send('/session',{'capabilities':{'alwaysMatch':caps}})
+                      print('Browser:',kind,session['capabilities']['browserVersion'])
+                      return proc, '/session/' + session['sessionId']
+                  except Exception:
+                      proc.terminate()
+                      print('Could not start',kind)
+              raise SystemExit('No matching browser and driver')
+          def exercise(stack):
+              stage('Starting engine on the temporary runner')
+              expected = start_ollama(stack) if provider=='ollama' else start_lmstudio(stack)
+              stage('7B Instruct Q4_K_M loaded locally')
+              app=subprocess.Popen([str(Path('ci.exe').resolve())],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+              stack.callback(stop,app)
+              address=app.stdout.readline().strip()
+              if not re.fullmatch(r'http://127\.0\.0\.1:\d+/[A-Za-z0-9]+/',address):
+                  raise SystemExit('Raccord service unavailable')
+              proc,sid=launch()
+              stack.callback(stop,proc)
+              stack.callback(lambda: send(sid,method='DELETE'))
+              send(sid+'/url',{'url':address})
+              def script(js):
+                  return send(sid+'/execute/sync',{'script':js,'args':[]})
+              def click(selector):
+                  item=send(sid+'/element',{'using':'css selector','value':selector})
+                  key=item['element-6066-11e4-a52e-4f735466cecf']
+                  send(sid+'/element/'+key+'/click',{})
+              def check(expr):
+                  if not script('return Boolean('+expr+')'):
+                      raise SystemExit('Failed UI check: '+expr)
+              def until(expr,seconds):
+                  limit=time.monotonic()+seconds
+                  while time.monotonic()<limit:
+                      if script('return Boolean('+expr+')'): return
+                      time.sleep(.25)
+                  raise SystemExit('UI did not reach expected state')
+              check('window.RaccordLocal && document.querySelectorAll("#list .media").length===8')
+              click('#demoReaper')
+              check('document.querySelector("#origin").textContent.endsWith("Ambiance.wav")')
+              check('document.querySelector("#usage").textContent==="Piste 2 · Ambiance · 1 utilisation"')
+              def search_track(term):
+                  script('const f=document.querySelector("#search"); f.value='+json.dumps(term)+'; f.dispatchEvent(new Event("input"));')
+              search_track('Piste 2')
+              check('document.querySelectorAll("#list .media").length===1')
+              search_track('')
+              check('document.querySelectorAll("#list .media").length===3')
+              click('#compare')
+              check('document.querySelectorAll("#options .candidate").length===2')
+              def choose_model():
+                  script('const e=document.getElementById("provider");e.value="'+provider+'";e.dispatchEvent(new Event("change"))')
+                  click('#refresh')
+                  until('!document.querySelector("#refresh").disabled',22)
+                  ids=script('return Array.from(document.querySelector("#model").options,x=>x.value).filter(Boolean)')
+                  if ids != [expected]: raise SystemExit('Raccord could not list the loaded model')
+                  check('document.querySelector("#ask").disabled')
+                  script('const e=document.getElementById("model"); e.selectedIndex=1; e.dispatchEvent(new Event("change"))')
+                  check('!document.querySelector("#ask").disabled')
+                  stage('Raccord listed and selected the loaded model')
+              choose_model()
+              rows=[]
+              def ask(label,key):
+                  # Inspect decisions and output state only. Never log text generated by a model.
+                  title = 'Indéterminé' if key=='I' else key+' à vérifier en premier'
+                  state = """return [document.querySelector('#priorityTitle').textContent,
+                      document.querySelector('#priorityReason').textContent,
+                      document.querySelector('#pick').disabled,
+                      document.querySelectorAll('#options .candidate[aria-pressed=true]').length,
+                      document.querySelector('#priorityWarning').textContent,
+                      document.querySelector('#compareUsage').textContent]"""
+                  before=script(state)
+                  if before[0]!=title or not before[1] or before[2:4]!=[True,0] or not before[4] or not before[5]:
+                      raise SystemExit('Incorrect initial priority or selection')
+                  click('#ask')
+                  until('!document.querySelector("#ask").disabled',125)
+                  if script(state)!=before: raise SystemExit('Explanation changed priority or selection')
+                  outcome=script("""
+                      const line=document.querySelector('#aiStatus').textContent.trim();
+                      if (line.startsWith('Suggestion écartée.')) return 'filtered';
+                      if (!document.querySelector('#answerLabel').hidden && line.length>0 &&
+                          Array.from(line).length<=600 && !/[0-9<>]/.test(line)) return 'visible';
+                      return 'error';
+                  """)
+                  if outcome not in ('visible','filtered','error'): raise SystemExit('Unexpected status')
+                  print('CHECK',label,key,outcome,'priority stable, no selection',flush=True)
+                  rows.append((label,key,outcome))
+              def leave():
+                  click('#compareDialog [data-close]')
+                  until('!document.querySelector("#compareDialog").open',4)
+              ask('RPP-DEMO','P1')
+              leave()
+
+              stage('Testing the REAPER importer in the Windows UI')
+              # Read the synthetic project text and inventory from the same verified JS fixture.
+              fixture=Path('Raccord-1.3.2/TestsWeb/reaper13.js').read_text(encoding='utf-8')
+              project=fixture.split('const project = String.raw'+chr(96),1)[1].split(chr(96),1)[0]
+              paths=re.findall(r"'([^']+\.wav)'",fixture.split('const files = [',1)[1].split('];',1)[0])
+              if len(paths)!=8: raise SystemExit('Invalid RPP inventory')
+              def open_project(filename):
+                  script("""
+                      const input=document.getElementById('source'), dt=new DataTransfer();
+                      dt.items.add(new File(["""+json.dumps(project)+"""], """+json.dumps(filename)+"""));
+                      input.files=dt.files; input.dispatchEvent(new Event('change'));
+                  """)
+                  until('document.querySelector("#sourceName").textContent==='+json.dumps(filename),12)
+                  script("""
+                      const input=document.getElementById('folder'),dt=new DataTransfer();
+                      for (const path of """+json.dumps(paths)+"""){
+                          const f=new File([''],path.split('/').pop());
+                          Object.defineProperty(f,'webkitRelativePath',{value:'Disque/'+path});
+                          dt.items.add(f);
+                      }
+                      input.files=dt.files; input.dispatchEvent(new Event('change'));
+                  """)
+                  until('document.querySelectorAll("#list .media").length===6',12)
+                  check('document.querySelector("#usage").textContent==="Piste 1 · Entretien · 2 utilisations"')
+                  search_track('entretien')
+                  check('document.querySelectorAll("#list .media").length===2')
+                  search_track('')
+              open_project('Fixture.RPP')
+              rpp=json.loads(Path('rpp.json').read_bytes())
+              for i,case in enumerate(rpp):
+                  click('#list .media:nth-child('+str(i+1)+')')
+                  click('#compare')
+                  if i==0: choose_model()
+                  if i==1: check('document.querySelector("#options .candidate").disabled')
+                  ask(case['id'],case['expected'])
+                  if i==0:
+                      # Simulate explicit confirmation so that this location is reserved for row two.
+                      click('#options .candidate')
+                      click('#pick')
+                      until('!document.querySelector("#compareDialog").open',4)
+                  else: leave()
+              click('#list .media:nth-child(1)')
+              click('#undo')
+              click('#list .media:nth-child(2)')
+              click('#compare')
+              check('document.querySelector("#priorityTitle").textContent.startsWith("P1 ")')
+              check('document.querySelector("#pick").disabled')
+              leave()
+              open_project('Single.RPP-BAK')
+              click('#list .media:nth-child(1)')
+              click('#compare')
+              choose_model()
+              ask('RPP-BACKUP','P1')
+              leave()
+              click('#demoAbleton')
+              check('!document.querySelector("#usage").textContent && document.querySelectorAll("#list .media").length===8')
+              click('#quit')
+              if app.wait(timeout=12)!=0: raise SystemExit('Raccord did not close normally')
+              return rows
+
+          try:
+              with ExitStack() as stack:
+                  results=exercise(stack)
+          except Exception as error:
+              raise SystemExit('Check interrupted: '+type(error).__name__) from None
+          shown=sum(state=='visible' for _,_,state in results)
+          filtered=sum(state=='filtered' for _,_,state in results)
+          errors=len(results)-shown-filtered
+          rpp_shown=sum(name.startswith('RPP-') and state=='visible' for name,_,state in results)
+          print('TOTAL',family,provider,os.environ['PLATFORM'],'visible',shown,'filtered',filtered,
+                'technical errors',errors,'REAPER visible',rpp_shown,'stable',len(results))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out:
+              print('###',archive,provider,os.environ['PLATFORM'],file=out)
+              print(f'\nPriorités conservées {len(results)}/6 · explications affichées {shown}/6 · écartées {filtered} · erreurs {errors}.',file=out)
+              print(f'\nREAPER · {rpp_shown}/6 explications affichées. Réservation manuelle puis retrait vérifiés.',file=out)
+              print('\n|Exemple fictif|Priorité avant et après|Explication|\n|---|---|---|',file=out)
+              for case,key,state in results:
+                  choice='Indéterminé' if key=='I' else key
+                  label={'filtered':'Écartée','visible':'Affichée','error':'Erreur'}[state]
+                  print(f'|{case}|{choice}|{label}|',file=out)
+              print('\nInterface de la bêta et service Go avec lanceur de test. Démo, RPP et RPP-BAK fictifs lus sans lancer REAPER. '
+                    'Une réponse filtrée reste distincte d’une erreur de transport. Les essais ne notent pas la qualité du texte.',file=out)
+          if errors or len(results)!=6: raise SystemExit('Incomplete real-model test')
