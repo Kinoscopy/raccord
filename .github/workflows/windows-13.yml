@@ -268,6 +268,12 @@ jobs:
               cmd=Path.home()/'.lmstudio'/'bin'/'lms.exe'
               if not cmd.is_file(): raise SystemExit('The LM Studio CLI was not found')
               stage('LM Studio llmster installed on the temporary runner')
+              # Avoid interactive lms import. Stage the verified GGUF before the daemon indexes models.
+              # https://lmstudio.ai/docs/app/advanced/import-model
+              dest=Path.home()/'.lmstudio'/'models'/'bartowski'/(archive+'-GGUF')
+              dest.mkdir(parents=True,exist_ok=True)
+              model.rename(dest/model.name)
+              stage('LM Studio GGUF placed in the local model directory')
               cli(cmd,'daemon','up')
               stack.callback(lambda: cli(cmd,'daemon','down',optional=True,timeout=30))
               stage('LM Studio daemon running')
@@ -275,7 +281,6 @@ jobs:
               url='http://127.0.0.1:1234/api/v1/models'
               ready(url,'models')
               stage('LM Studio REST server on loopback')
-              cli(cmd,'import',str(Path(model).resolve()),'--user-repo','bartowski/'+archive+'-GGUF','--yes')
               keys=[]
               for _ in range(15):
                   keys=[m['key'] for m in fetch(url)['models'] if m.get('type')=='llm' and family in m['key'].lower()]
@@ -283,7 +288,7 @@ jobs:
                   time.sleep(1)
               if len(keys)!=1: raise SystemExit('Expected one matching local GGUF')
               name='raccord-'+family
-              stage('LM Studio GGUF imported')
+              stage('LM Studio GGUF indexed')
               args=[cmd,'load',keys[0],'--gpu','off','--context-length','2048','--identifier',name,'--yes']
               if not cli(*args,optional=True):
                   stage('Requesting compatible official llama.cpp runtime')
