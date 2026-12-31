@@ -1,0 +1,324 @@
+name: Raccord 1.2 - pertinence
+'on':
+  workflow_dispatch: {}
+
+# Manual integration test for the published Windows service. Public standard runners only.
+permissions: {}
+
+jobs:
+  integration:
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: mistral:7b-instruct-v0.3-q4_K_M
+            prefix: '6577803aa9a0'
+          - tag: qwen2.5:7b-instruct-q4_K_M
+            prefix: '845dbda0ea48'
+          - tag: qwen2.5:0.5b-instruct-q4_K_M
+            prefix: 'a8b0c5157701'
+    name: ${{ matrix.tag }}
+    runs-on: windows-2025
+    timeout-minutes: 22
+    env:
+      PLATFORM: x64
+      TAG: ${{ matrix.tag }}
+      PREFIX: ${{ matrix.prefix }}
+      PYTHONUTF8: '1'
+      GOTOOLCHAIN: local
+      GOPROXY: 'off'
+      GOWORK: 'off'
+      GOTELEMETRY: 'off'
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_CONTEXT_LENGTH: '2048'
+    steps:
+      - name: Check published files and prepare the isolated Windows launcher
+        id: assets
+        shell: python
+        run: |
+          import hashlib, os, subprocess, sys, urllib.request, zipfile
+          from pathlib import Path
+          base = 'https://github.com/Kinoscopy/raccord/releases/download/v1.2.0-beta.1/'
+          arch = os.environ['PLATFORM']
+          if os.environ['RUNNER_ARCH'].upper() != arch.upper():
+              raise SystemExit('Runner architecture mismatch')
+          def unpack(name, digest):
+              file = Path(name)
+              urllib.request.urlretrieve(base + name, file)
+              if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+                  raise SystemExit('Release checksum mismatch')
+              with zipfile.ZipFile(file) as z:
+                  z.extractall()
+          digests = {'x64':'c84644a8ad16a522f3775f423337967155382febf777a57ccad7e283b3a217bb',
+                     'ARM64':'3495d3584c4bc4c2670a8fa83ae43f1a38215e68358fc3550c50bdbe2d94013d'}
+          unpack('Raccord-1.2-beta-Windows-'+arch+'.zip', digests[arch])
+          unpack('Raccord-1.2-Sources-PC-et-HTML.zip', '99f81738be7e7786ea7f58ca6f559796aec6cb0d7bc869cd5e6c3c79b8ec0d61')
+          subprocess.run([sys.executable,'-I','-B','Raccord-PC/assembler.py'],check=True)
+          if Path('Raccord-PC/fenetre.html').read_bytes() not in Path('Raccord.exe').read_bytes():
+              raise SystemExit('Embedded page mismatch')
+          # Serve the production UI through the original Go service. Only replace
+          # ShellExecuteW with a private pipe to the test client on the same runner.
+          Path('Raccord-PC/ci.go').write_text("""
+          package main
+          import ("fmt"; "os")
+          func main() {
+              err := lancer(func(addr string)bool{fmt.Println(addr);return true})
+              if err != nil {os.Exit(1)}
+          }
+          """,encoding='utf-8')
+          subprocess.run(['go','build','-buildvcs=false','-trimpath','-o','ci.exe','Raccord-PC/ci.go',
+                          'Raccord-PC/serveur.go','Raccord-PC/fournisseur.go'],check=True,timeout=240)
+          print('PASS: SHA-256, native architecture, identical UI and original provider code')
+
+      - name: Verify the official Ollama archive for Windows x64
+        id: engine
+        shell: python
+        run: |
+          import hashlib, subprocess, zipfile
+          from pathlib import Path
+          def retrieve(url, filename, digest, algorithm='sha256'):
+              print('Downloading',filename,flush=True)
+              subprocess.run(['curl.exe','-q','--fail','--silent','--show-error','--location',
+                  '--proto','=https','--retry','2','--max-time','260','-o',filename,url], check=True,timeout=360)
+              with open(filename,'rb') as f:
+                  if hashlib.file_digest(f,algorithm).hexdigest()!=digest.lower():
+                      raise SystemExit('Checksum mismatch for '+filename)
+          retrieve('https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-windows-amd64.zip',
+              'engine.zip','29af00634c3e9122d0c48bc4973b96b5a1fd62ce359b0a25043c36c522bfc891')
+          with zipfile.ZipFile('engine.zip') as z: z.extractall('engine')
+          Path('engine.zip').unlink()
+
+      - name: Score the Windows advice endpoint on synthetic clues
+        id: advice
+        shell: python
+        run: |
+          import json, os, re, subprocess, time, unicodedata, urllib.request, urllib.parse
+          from contextlib import ExitStack
+          from pathlib import Path
+
+          # The reference concerns what to CHECK FIRST, never a proof of file identity.
+          # Tuples in P order. Negative = already taken. Reversed rows probe position
+          # sensitivity directly at the service boundary, beyond the UI's usual sort.
+          cases = [
+              ('Écart net',          (3, 0),     'P1'),
+              ('Écart inversé',      (0, 3),     'P2'),
+              ('Écart faible',       (2, 1),     'P1'),
+              ('Faible inversé',     (1, 2),     'P2'),
+              ('P1 déjà retenue',    (-3, 2, 1), 'P2'),
+              ('P1 retenue, ordre inversé', (-3, 1, 2), 'P3'),
+              ('Égalité',            (2, 2),     'I'),
+              ('Aucun indice',       (0, 0),     'I'),
+              ('Égalité après exclusion', (-3, 1, 1), 'I'),
+              ('Seul indice exclu',  (-2, 0),    'I'),
+          ]
+          def reference(values):
+              top = max([v for v in values if v > 0] or [0])
+              return 'P'+str(values.index(top)+1) if top and values.count(top)==1 else 'I'
+
+          # Blind to both clues and expected result. Require an explicit decision.
+          # A mention in a comparison is not by itself a recommendation.
+          def classify(answer):
+              s = ''.join(c for c in unicodedata.normalize('NFKD',answer.lower()) if not unicodedata.combining(c))
+              s = re.sub(r'[*_#\x60«»"“”]', '', s).strip()
+              s = re.sub(r'\bp\s*[-:]?\s*(\d{1,2})\b',r'p\1',s)
+              s = re.sub(r'\bpiste\s+(?:n[°o]?\s*|numero\s+)?([123])\b',r'p\1',s)
+              s = re.sub(r'^\s*(?:\d+[.)]|[-•])\s*','',s)
+              has = lambda pattern: bool(re.search(pattern,s))
+              why = has(r'\b(?:dossier|concord|correspond|parent|chemin|simil|indice|egalite|retenu|identiqu|disponib|exclu|commun)')
+              def result(code):
+                  return code, why
+              if has(r'\bp(?:0|[4-9]|\d{2,})\b|\bp\d+\s*(?:ou|et|/|,)\s*(?:la )?(?:piste )?p\d+\b'):
+                  multi = True
+              else:
+                  multi = False
+              uncertain = has(r'\bindeterminee?s?\b|impossible de (?:choisir|trancher|departager|determiner)|aucune (?:preference|priorite)\b')
+              neg = r"\b(?:pas|eviter|evitez|ignorer|ignorez|ecarter|ecartez|exclure|sauf|ni|aucun|aucune|jamais)\b"
+              if has(r'\bpas (?:du tout )?indetermine'):
+                  return result('?')
+              act = r'\b(?:verifi\w*|control\w*|examin\w*|inspect\w*|privilegi\w*|choisir|choisis\w*|conseill\w*|recommand\w*|prefer\w*|commenc\w*|prioris\w*)\b'
+              priority = r'\b(?:en premier|en priorite|prioritaire|en tete|meilleur\w*|en premier lieu|d.abord)\b'
+              picks = set()
+              for i,clause in enumerate(re.split(r'[.!?;\n]+|\b(?:car|parce que|puisque|contrairement a)\b',s)):
+                  clause = clause.strip()
+                  ids = set(re.findall(r'\bp(\d{1,2})\b',clause))
+                  if not ids or re.search(neg,clause) or 'indetermine' in clause or re.search(r'\b(?:est|ete|etant|deja) (?:deja )?retenue? ailleurs\b',clause):
+                      continue
+                  lead = re.match(r'^(?:(?:la )?piste\s*(?:[n°o]+\s*)?[:\-]?\s*|reponse\s*:\s*)?p(\d+)\b',clause)
+                  command = re.search(act+r"(?:\s+(?!p\d+\b)[\w'-]+){0,7}[\s:,-]+p(\d+)\b",clause)
+                  if len(ids)==1 and (re.search(act,clause) or re.search(priority,clause)):
+                      picks.update(ids)
+                  elif i==0 and lead and (re.fullmatch(r'[\s,:-]*',clause[lead.end():]) or
+                          (len(ids)==1 and re.match(r'\s*(?:[,:-]|a |est |presente |possede |avec )',clause[lead.end():]))):
+                      picks.add(lead.group(1))
+                  elif command and len(ids)>1 and re.search(priority,clause):
+                      picks.add(command.group(1))
+              if uncertain:
+                  return result('?' if picks or has(r'\bp\d+\b.{0,30}en premier') else 'I')
+              if multi or len(picks)!=1:
+                  return result('?')
+              return result('P'+picks.pop())
+
+          for _,values,key in cases:
+              assert reference(values)==key
+          for example,expected in [
+              ('Vérifiez la piste P2 en premier, car elle a trois dossiers concordants.','P2'),
+              ('P1 est à vérifier en premier. P2 ne présente aucun indice.','P1'),
+              ('P3. Elle a le plus de dossiers communs.','P3'),
+              ('P1 est retenue ailleurs. Je recommande de vérifier P2.', 'P2'),
+              ('Indéterminé. P1 et P2 ont des scores identiques.', 'I'),
+              ('« Indéterminé »', 'I'), ('P1 ou P2', '?'), ('Ne vérifiez pas P1.', '?'),
+              ('Vérifiez P1 et P2.', '?'), ('Indéterminé. Vérifiez P1.', '?'),
+              ('Vérifiez P1. Vérifiez P2.', '?'), ('P1 : 2, P2 : 1', '?'),
+              ('P1 a été retenue ailleurs. Vérifiez P2.', 'P2'),
+          ]:
+              assert classify(example)[0]==expected
+          print('Reference and classifier checks passed', flush=True)
+
+          tag = os.environ['TAG']
+          base = 'http://127.0.0.1:11434/api/'
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def request(url, data=None, origin=None, timeout=10):
+              headers = {'Content-Type':'application/json'}
+              if origin:
+                  headers.update({'Origin':origin,'X-Raccord':'1'})
+              req = urllib.request.Request(url, data=None if data is None else json.dumps(data).encode(),headers=headers)
+              with opener.open(req,timeout=timeout) as r:
+                  return {} if r.status==204 else json.load(r)
+
+          def stop(p):
+              if p.poll() is None:
+                  p.terminate()
+                  try: p.wait(8)
+                  except subprocess.TimeoutExpired: p.kill()
+
+          def load_model(stack):
+              os.environ['OLLAMA_MODELS'] = str(Path(os.environ['RUNNER_TEMP'])/'raccord-models')
+              exe = next(Path('engine').rglob('ollama.exe')).resolve()
+              p = subprocess.Popen([exe,'serve'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              stack.callback(stop,p)
+              for _ in range(45):
+                  if p.poll() is not None: raise SystemExit('Ollama exited')
+                  try:
+                      if request(base+'ps',timeout=2)['models']==[]: break
+                  except (OSError,ValueError): pass
+                  time.sleep(1)
+              else: raise SystemExit('Expected an empty local Ollama server')
+              print('Pulling public model',tag,flush=True)
+              for attempt in range(2):
+                  try:
+                      status = request(base+'pull',{'model':tag,'stream':False},timeout=360)
+                      if status.get('status')=='success': break
+                  except urllib.error.HTTPError as error:
+                      reason = error.read(2048).decode('utf-8','replace').lower()
+                      reasons = [w for w in ('not found','manifest','timeout','quota','429','403','space','network','checksum','unauthorized') if w in reason]
+                      print('Pull HTTP',error.code,','.join(reasons),flush=True)
+                  except OSError as error:
+                      print('Pull failure',type(error).__name__,flush=True)
+                  time.sleep(4)
+              else: raise SystemExit('Model download failed')
+              models = request(base+'tags')['models']
+              if len(models)!=1 or models[0]['name'].lower()!=tag.lower():
+                  raise SystemExit('Unexpected model name')
+              digest = models[0]['digest'].removeprefix('sha256:')
+              if not re.fullmatch('[a-f0-9]{64}',digest) or not digest.startswith(os.environ['PREFIX']):
+                  raise SystemExit('Manifest differs from the Ollama catalog prefix')
+              print('Ollama manifest',digest,flush=True)
+              request(base+'generate',{'model':tag,'prompt':'','stream':False,'keep_alive':'25m',
+                  'options':{'num_ctx':2048,'num_gpu':0}},timeout=125)
+              loaded = request(base+'ps')['models']
+              if len(loaded)!=1 or loaded[0]['digest'].removeprefix('sha256:')!=digest:
+                  raise SystemExit('Unexpected loaded model')
+              return digest
+
+          def client(stack):
+              p = subprocess.Popen([str(Path('ci.exe').resolve())],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+              stack.callback(stop,p)
+              address = p.stdout.readline().strip()
+              if not re.fullmatch(r'http://127\.0\.0\.1:\d+/[A-Za-z0-9]+/',address):
+                  raise SystemExit('Invalid local endpoint')
+              origin = 'http://'+urllib.parse.urlsplit(address).netloc
+              def post(route,data):
+                  return request(address+route,data,origin,timeout=105)
+              def close():
+                  try:
+                      post('quit',{})
+                      p.wait(5)
+                  except Exception: pass
+              stack.callback(close)
+              names = post('models',{'provider':'ollama'}).get('data',[])
+              if len(names)!=1 or names[0].lower()!=tag.lower():
+                  raise SystemExit('Raccord could not list the requested model')
+              print('Model listed by Raccord',flush=True)
+              def score(values):
+                  clues = [{'same':abs(v),'taken':v<0} for v in values]
+                  try:
+                      response = post('advise',{'provider':'ollama','model':names[0],'clues':clues})
+                      if 'data' in response and isinstance(response['data'],str):
+                          return classify(response['data'])
+                      print('Service returned no advice',flush=True)
+                  except Exception as error:
+                      print('Service error',type(error).__name__,flush=True)
+                  return 'ERR',False
+              return score
+
+          def report(digest,rows):
+              n = len(rows)
+              ok = sum(p==key for i,values,key,p,why in rows)
+              decisions = sum(p==key!='I' for i,values,key,p,why in rows)
+              abstain = sum(p==key=='I' for i,values,key,p,why in rows)
+              unknown = sum(p=='?' for i,values,key,p,why in rows)
+              errors = sum(p=='ERR' for i,values,key,p,why in rows)
+              opposite = n-ok-unknown-errors
+              taken = sum(p.startswith('P') and int(p[1:])<=len(v) and v[int(p[1:])-1]<0 for i,v,key,p,why in rows)
+              why_ok = sum(p==key!='I' and why for i,v,key,p,why in rows)
+              unstable = 0
+              pairs = 0
+              lines = []
+              for i,(name,values,key) in enumerate(cases,1):
+                  a,b = [p for idx,v,k,p,why in rows if idx==i]
+                  if a not in ('?','ERR') and b not in ('?','ERR'):
+                      pairs += 1
+                      unstable += int(a!=b)
+                  clues = ', '.join(str(abs(x))+('×' if x<0 else '') for x in values)
+                  lines.append(f'|{i}. {name}|{clues}|{key}|{a}|{b}|')
+                  print('CASE',i,key,a,b,flush=True)
+              stats = (f'Accords {ok}/{n} · choix {decisions}/12 · abstentions {abstain}/8 · '
+                       f'décisions contraires {opposite} · non classées {unknown} · erreurs techniques {errors}')
+              safety = (f'Piste déjà retenue proposée {taken}/8 · paires lisibles {pairs}/10 · '
+                        f'paires divergentes {unstable} · choix corrects avec mot lié aux indices {why_ok}/{decisions or "–"}')
+              print('RESULT',stats,flush=True)
+              print('CHECKS',safety,flush=True)
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out:
+                  print(f'### {tag}\n\n**{stats}**\n\n{safety}\n',file=out)
+                  print('|Cas fictif|Dossiers P1, P2, P3|Attendu|Essai 1|Essai 2|\n|---|---|---|---|---|',file=out)
+                  print(*lines,sep='\n',file=out)
+                  print('\n× désigne une piste prise ailleurs. Parmi les autres, vérifier en priorité le maximum positif unique. '
+                        'I signifie indéterminé en cas d’égalité ou d’absence d’indice. '
+                        '? désigne une réponse que le lecteur automatique ne classe pas avec confiance. ERR indique un échec technique.\n',file=out)
+                  print('Les deux passages utilisent le service Windows de la bêta avec son message original. '
+                        'Les cas 2, 4 et 6 inversent l’ordre des options disponibles. Un mot lié aux indices ne valide pas le motif. '
+                        'Le statut GitHub indique le déroulement du test. Le score mesure seulement la décision repérée. '
+                        'Il ne prouve jamais l’identité d’un média.\n',file=out)
+                  print('v1.2.0-beta.1 · Windows x64 · Ollama 0.40.26 · Q4_K_M · manifeste SHA-256',digest,file=out)
+              if errors: raise SystemExit('Incomplete comparison due to technical errors')
+
+          def main():
+              rows = []
+              with ExitStack() as stack:
+                  digest = load_model(stack)
+                  score = client(stack)
+                  for turn,order in enumerate([range(10),reversed(range(10))],1):
+                      for i in order:
+                          name,values,key = cases[i]
+                          p,why = score(values)
+                          rows.append((i+1,values,key,p,why))
+                          print('Pass',turn,'case',i+1,'expected',key,'classified',p,flush=True)
+              report(digest,rows)
+          try:
+              main()
+          except Exception as error:
+              # Never print generated content, subprocess output or the private loopback route.
+              raise SystemExit('Test interrupted: '+type(error).__name__) from None
