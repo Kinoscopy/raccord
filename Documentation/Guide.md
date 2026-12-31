@@ -1,4 +1,4 @@
-# Raccord 1.3 • Retrouver les fichiers d’un projet
+# Raccord 1.3.1 • Retrouver les fichiers d’un projet
 
 Mac Apple Silicon et Intel, macOS 14 ou version ultérieure. L’application est signée localement. Elle ne bénéficie pas de la notarisation Apple. Si le système la bloque, garde les protections en place.
 
@@ -44,20 +44,22 @@ Le bilan complet se consulte en activant **Inclure les noms et chemins privés**
 
 Dans l’exemple, **Interview 02.wav** a une piste sous Voix et une autre sous Mix. Le projet attend Voix. La piste P1 est à examiner en premier. **Port au matin.wav** ne partage aucun dossier parent avec les pistes disponibles. Le résultat reste donc indéterminé. Dans les deux cas, écoute la prise dans ton logiciel avant de la retenir. On peut retenir un autre lien ou revenir sur son choix.
 
-## Obtenir une explication facultative
+Avec ou sans modèle, Raccord affiche un avertissement adapté à la comparaison. Par exemple, pour **Interview 02.wav**, il rappelle que la ressemblance des dossiers ne suffit pas pour reconnaître la prise. Si toutes les pistes sont déjà retenues, il invite à vérifier les associations existantes.
+
+## Demander comment vérifier un média
 
 1. Charge un modèle de conversation sur ce Mac et active le serveur local de LM Studio ou d’Ollama. Vérifie que les requêtes ne sont pas relayées à un autre appareil ou au cloud.
 2. Clique sur **Modèle local**, choisis le moteur puis **Actualiser** et sélectionne un modèle chargé. Le choix reste en mémoire.
-3. Pour 2 à 24 homonymes, **Comparer** montre les pistes et le sélecteur. Utilise **Voir la demande** pour lire le constat et la consigne. Clique sur **Expliquer ce résultat** pour les transmettre au modèle. La réponse apparaît directement dans la fenêtre. La décision reste manuelle.
+3. Pour 2 à 24 homonymes, **Comparer** montre les pistes et le sélecteur. Utilise **Voir la demande** pour lire le texte destiné au modèle. Clique sur **Expliquer les contrôles** pour demander une vérification concrète et une brève explication de la manière de la réaliser.
 
-Le rapprochement des médias fonctionne aussi sans moteur. [Comment Raccord prépare le constat](Modeles-locaux.md).
+Par exemple, une suggestion peut t’indiquer comment comparer les durées dans ton logiciel de montage. Le modèle ne voit pas les médias et ne réalise pas le contrôle. Si sa réponse est écartée, la priorité et l’avertissement de Raccord restent visibles. La décision reste manuelle. [Fonctionnement du modèle local](Modeles-locaux.md)
 
 <a id="confidentialite"></a>
 ## Confidentialité
 
 Le document choisi est lu en mémoire. Les anciens chemins ne sont jamais ouverts. L’inventaire utilise uniquement les noms et les métadonnées accessibles dans le dossier sélectionné. Les montages réseau, liens symboliques, éléments cachés, paquets et emplacements cloud reconnus sont écartés. Choisis une copie locale si nécessaire.
 
-Raccord n’écrit pas de projet, ne crée aucun compte et n’envoie pas de statistiques. Seuls Actualiser et Expliquer ce résultat déclenchent un échange avec l’API du moteur local. Le serveur peut enregistrer des journaux. **Effacer** vide la session en mémoire. Les fenêtres système, le Finder et le presse-papiers si tu copies du texte relèvent de macOS.
+Raccord n’écrit pas de projet, ne crée aucun compte et n’envoie pas de statistiques. Les commandes **Actualiser**, **Expliquer les contrôles** et **Réessayer** déclenchent un échange avec l’API du moteur local. Le serveur peut enregistrer des journaux. **Effacer** vide la session en mémoire. Les fenêtres système, le Finder et le presse-papiers si tu copies du texte relèvent de macOS.
 
 Les documents de référence sont limités à 8 Mio en entrée, le XML ALS décompressé à 64 Mio et les références distinctes à 5 000. Le dossier est limité à 50 000 entrées et 32 niveaux. Le fichier d’entrée .als doit être un flux gzip unique contenant le XML UTF-8 attendu ou un XML UTF-8 brut.
 

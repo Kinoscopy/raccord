@@ -1,31 +1,37 @@
 <p align="center"><img src="docs/raccord.png" width="90" height="90" alt="Deux maillons entrelacés"></p>
-<h1 align="center">Raccord 1.3 · Bêta 1</h1>
+<h1 align="center">Raccord 1.3.1 · Bêta publique 1</h1>
 <p align="center"><strong>Retrouve les médias de ton projet après un changement de disque.</strong></p>
 <p align="center">Mac et Windows · Lecture seule · Interface en français</p>
 <p align="center"><a href="BETA.md">Participer à la bêta</a> · <a href="README.en.md">English</a> · <a href="Documentation/Guide.md">Guide</a> · <a href="Exemples/README.md">Exemples REAPER et Live 12</a> · <a href="CHANGELOG.md">Versions</a></p>
 
-## Essayer sans compiler
+## Télécharger Raccord 1.3.1
 
-**[Télécharger Raccord Portable pour Mac et PC](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-Portable.zip)**. Décompresse le ZIP et ouvre le fichier HTML dans un navigateur récent. Dans la démo, sélectionne **Interview 02.wav** et clique sur **Comparer**. Tu peux tout essayer hors ligne, sans compte ni modèle.
+Décompresse l’archive de ton système. Aucun compte, abonnement ou modèle n’est nécessaire pour comparer les médias.
 
-| Version | Démarrage après extraction | À savoir |
+| Téléchargement direct | Démarrage | À savoir |
 | --- | --- | --- |
-| [Mac universel](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-beta-Mac-universel.zip) | Ouvre Raccord.app sur macOS 14 ou ultérieur. | Apple Silicon et Intel. Signature locale, sans notarisation Apple. Le lancement sur Intel reste à confirmer. |
-| [Windows x64](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-beta-Windows-x64.zip) · [Windows ARM64](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-beta-Windows-ARM64.zip) | Ouvre Raccord.exe. L’interface apparaît dans le navigateur par défaut sur ce PC. | Exécutables non signés. Utilise **Quitter** pour arrêter le service local. |
+| **[Mac universel](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-beta-Mac-universel.zip)** | Ouvre **Raccord.app** sur macOS 14 ou ultérieur. | Apple Silicon et Intel. Signature locale, sans notarisation Apple. Le lancement sur Intel reste à confirmer. |
+| **[Windows x64](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-beta-Windows-x64.zip)** | Ouvre **Raccord.exe** sur un PC Intel ou AMD 64 bits. | Exécutable non signé. |
+| **[Windows ARM64](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-beta-Windows-ARM64.zip)** | Ouvre **Raccord.exe** sur un PC Windows à processeur ARM64. | Exécutable non signé. |
+| **[HTML hors ligne](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-Portable.zip)** | Ouvre le fichier HTML dans un navigateur récent. | Sans serveur ni connexion à un modèle. |
 
-Si ton système bloque une application, conserve ses protections et préfère la version HTML. [Toutes les archives](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.0-beta.1) · [Empreintes SHA-256](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/SHA256SUMS.txt) · [Sources et tests](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-Sources.zip) · [Tests Windows](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml)
+Sur Windows, l’interface s’ouvre dans le navigateur par défaut sur une adresse locale. Utilise **Quitter** pour arrêter le service. Le lancement des deux exécutables sur un PC personnel reste à vérifier. Si ton système bloque l’application, garde ses protections et utilise la version HTML.
+
+[Exemples REAPER et Live 12](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-Exemples.zip) · [Toutes les archives](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.1-beta.1) · [Empreintes SHA-256](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/SHA256SUMS.txt) · [Sources et tests](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-Sources.zip)
+
+Dans la démo, choisis **Interview 02.wav** et clique sur **Comparer**. Raccord affiche son avertissement même sans modèle. Si tu utilises déjà LM Studio ou Ollama en local, **Expliquer les contrôles** permet de demander une vérification concrète.
 
 ## Quelle piste vérifier en premier ?
 
-Quand plusieurs fichiers portent le même nom, Raccord 1.3 calcule la priorité sur ton ordinateur. Il ignore les pistes déjà retenues ailleurs et compare les noms des dossiers en remontant depuis le dossier parent. Une piste doit être seule en tête et partager au moins un dossier. À égalité ou sans indice suffisant, le résultat reste **Indéterminé**.
+Quand plusieurs fichiers portent le même nom, Raccord 1.3.1 calcule la priorité sur ton ordinateur. Il ignore les pistes déjà retenues ailleurs et compare les noms des dossiers en remontant depuis le dossier parent. Une piste doit être seule en tête et partager au moins un dossier. À égalité ou sans indice suffisant, le résultat reste **Indéterminé**.
 
-![Comparateur de la bêta 1.3 avec la priorité locale à gauche et une explication simulée à droite](docs/comparaison-1.3.png)
+![Comparateur de la bêta 1.3.1 avec une suggestion simulée](docs/comparaison-1.3.1.png)
 
 Dans la démo, le projet cherche **Voix/Interview 02.wav**. Vérifie la prise dans **Voix** avant celle dans **Mix**. Pour **Port au matin.wav**, aucun dossier parent ne correspond. Une ressemblance de nom ne prouve jamais l’identité d’un média. La sélection et la confirmation restent manuelles.
 
 ## Essayer REAPER et Ableton Live
 
-1. Décompresse le [kit d’essai REAPER et Live 12](https://github.com/Kinoscopy/raccord/releases/download/v1.3.0-beta.1/Raccord-1.3-Exemples.zip).
+1. Ouvre le [kit d’essai REAPER et Live 12](Exemples/README.md).
 2. Dans Raccord, choisis **Demo-REAPER.rpp** ou **Demonstration.als**, puis le dossier **Medias** du kit.
 3. Vérifie les trois références. Il y a un nom unique, deux fichiers appelés **Ambiance.wav** et un média absent. Avec le RPP, Raccord donne la priorité à **Prise A**.
 
@@ -38,15 +44,17 @@ Ces fichiers fictifs servent uniquement au lecteur de Raccord. Les trois WAV son
 | Final Cut Pro · `.fcpxml` | Médias d’origine d’un export XML. |
 | Texte · `.txt` | Un chemin UTF-8 par ligne. |
 
-## Explication facultative sur Mac et Windows
+## Demander un contrôle au modèle local
 
-Dans **Comparer**, pour 2 à 24 pistes, choisis LM Studio ou Ollama et actualise la liste des modèles locaux déjà chargés. Sélectionne un modèle puis clique sur **Expliquer ce résultat**. Le modèle reçoit un constat général et des consignes fixes. Il ne voit ni noms, ni chemins, ni scores, ni numéros de piste. Son texte peut être erroné et ne modifie aucun choix. Les priorités restent disponibles sans modèle et au-delà de 24 pistes.
+Sur Mac et Windows, pour 2 à 24 pistes, choisis LM Studio ou Ollama dans **Comparer** et actualise la liste des modèles chargés. Sélectionne un modèle puis clique sur **Expliquer les contrôles**. Raccord lui demande une phrase sur le geste à faire et ce qu’il permet de repérer. Le modèle ne reçoit ni noms de fichiers, ni chemins, ni scores, ni numéros de piste.
+
+Le filtre peut laisser passer un deux-points qui introduit une explication, comme dans « Comparer les durées : un écart peut signaler une coupe. » Si le modèle place la phrase entière entre guillemets droits, Raccord vérifie aussi son contenu. La suggestion peut être erronée. Raccord garde la priorité et son avertissement visibles si le serveur est indisponible ou si le filtre écarte la réponse. Le choix du média reste manuel.
 
 Le moteur peut conserver ses propres journaux. Vérifie que le modèle s’exécute en local sans relais distant. [Fonctionnement et confidentialité](Documentation/Modeles-locaux.md)
 
 ## Construire et vérifier
 
-Sur Mac Apple Silicon avec les outils de développement d’Apple, utilise `bash Verifier.sh` puis `bash Construire.sh`. L’application universelle est produite dans `.build/Raccord.app`. [Windows et HTML](PC/LISEZ-MOI.md) · [Vérifications locales](Documentation/Verification.md) · [Tests Windows avec modèles et import REAPER](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml)
+Sur Mac Apple Silicon avec les outils de développement d’Apple, utilise `bash Verifier.sh` puis `bash Construire.sh`. L’application universelle est produite dans `.build/Raccord.app`. [Windows et HTML](PC/LISEZ-MOI.md) · [Vérifications locales](Documentation/Verification.md) · [Test de ponctuation avec Mistral et Qwen sous Windows](https://github.com/Kinoscopy/raccord/actions/workflows/ponctuation-131.yml)
 
 ## Vie privée
 

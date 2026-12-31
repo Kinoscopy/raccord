@@ -309,7 +309,7 @@ func priorityFor(clues []Clue) (priority, error) {
 	return result, nil
 }
 
-const modelSystem = "Tu expliques en français le résultat déjà calculé par Raccord pour des médias déplacés. Seul Raccord établit la priorité. Ne propose aucun choix. Ne prétends pas connaître le contenu des fichiers. Aucun lien, chemin, outil, commande ou raisonnement interne."
+const modelSystem = "Tu aides à vérifier des médias dans un logiciel de montage. Seul Raccord établit la priorité. Raccord affiche déjà le constat et l’avertissement. Ton unique rôle est d’expliquer un contrôle pratique en français. Tu n’as pas accès aux fichiers. Aucun choix de piste, nom de fichier, numéro, lien, chemin, commande ou raisonnement interne."
 
 func (p priority) explanationPrompt() string {
 	var fact string
@@ -326,7 +326,7 @@ func (p priority) explanationPrompt() string {
 	if p.excluded && p.reason != allTaken {
 		fact += "\nLes emplacements déjà retenus ailleurs sont exclus du calcul."
 	}
-	return fact + "\nExplique ce constat en deux phrases courtes. Dis pourquoi cet indice a ses limites et ce que la personne peut vérifier dans son logiciel. Ne cite aucun numéro, chiffre, identifiant de piste ou nom de fichier. N’adresse aucun ordre à la personne."
+	return fact + "\nÉcris une seule phrase de trente mots maximum, sans titre. Commence par « Comparer » ou « Écouter ». Décris un geste précis dans le logiciel et ce qu’il permet de repérer dans le son, l’image, la durée ou la forme d’onde. Ne répète ni le constat, ni les précautions, ni la priorité."
 }
 
 func (a localAPI) ask(ctx context.Context, provider, model string, clues []Clue) (string, error) {
@@ -425,10 +425,75 @@ var disallowedExplanation = []*regexp.Regexp{
 	regexp.MustCompile(`(^|[.!?;,\n])\s*(puis |ensuite |donc |alors |a present )?(confirme|valide|verifie|compare|ouvre|clique|execute|lance|telecharge|installe|supprime|ecoute|examine|garde|utilise|copie|colle|controle|teste|lisez|lis)z?([^a-z]|$)`),
 	regexp.MustCompile(`(^|[^a-z])(piste|prise|fichier|emplacement|option) (numero |lettre )?([b-z]|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt)([^a-z]|$)`),
 	regexp.MustCompile(`(^|[^a-z])j['’]|(^|[^a-z])(la bonne (piste|prise|version)|le bon (fichier|media|emplacement)|est (bien |certainement )?(le meme|la meme|identique|l['’]original|confirme|authentique)|sont (bien )?(identiques|les memes|confirmes)|avec certitude|sans (aucun )?doute|a coup sur|garantie?|prouve que|confirme que|correspond forcement)([^a-z]|$)`),
+    regexp.MustCompile(`(^|[^a-z])(piste|prise|fichier|option|emplacement) (du haut|du bas|de droite|de gauche|a droite|a gauche)([^a-z]|$)|(^|[^a-z])(inutile de (verifier|comparer|controler)|pas besoin de (verifier|comparer|controler)|aucune verification n['’]est (necessaire|utile)|est (forcement|certainement) (la bonne|le bon)|choisis|selectionne|retiens|retenez|validez|confirmez|cliquez?|supprimez?|effacez?|deplacez?|renommez?|remplacez?|telechargez?|installez?|executez?)([^a-z]|$)|(^|[^a-z])(gard(e|er|ez)|valid(e|er|ez)|confirm(e|er|ez)|associ(e|er|ez)|reli(e|er|ez)|adopt(e|er|ez)|li(e|er|ez)|ouvr(e|ir|ez))(-l(a|e|es)| (plutot |maintenant )?((la|le|les|cette|ce|ces|cet|une|un) (piste|prise|fichier|emplacement|option|version|media)s?|celui|celle))([^a-z]|$)|(^|[^a-z])(la |le |les )(valider|confirmer|garder|retenir|choisir|associer|relier)([^a-z]|$)`),
+}
+
+// Seule la règle des impératifs admet une exception. Une phrase entière doit
+// décrire un contrôle précis. Une suite de mots ou une seconde phrase reste vérifiée.
+var verificationSentence = regexp.MustCompile(`^(puis |ensuite )?((verifie|compare|controle|examine)z? (la duree|les durees|le format|les formats|le son|la forme d['’]onde|les formes d['’]onde|les metadonnees|la frequence d['’]echantillonnage|le nombre de canaux|le dossier parent|les dossiers parents|le chemin d['’]origine|les chemins d['’]origine)( du media| des medias| du fichier| des fichiers| des prises| des extraits)?|ecoutez? (un extrait|les extraits|le son|un passage|les prises|chaque extrait|chaque prise|les enregistrements))( dans (le|ton|votre) logiciel)?$`)
+
+func blockedExplanationRule(index int, folded string) bool {
+	pattern := disallowedExplanation[index]
+	if !pattern.MatchString(folded) {
+		return false
+	}
+	if index != 2 {
+		return true
+	}
+	for _, sentence := range strings.FieldsFunc(folded, func(r rune) bool {
+		return r == '.' || r == '!' || r == '?'
+	}) {
+		sentence = strings.TrimSpace(sentence)
+		if pattern.MatchString(sentence) && !verificationSentence.MatchString(sentence) {
+			return true
+		}
+	}
+	return false
+}
+
+var otherColon = regexp.MustCompile(`[：﹕∶꞉]`)
+var proseColon = regexp.MustCompile(`^[\p{Latin}\p{M}\p{Zs}…()«»‘’'“”,.?!;–—-]+:\p{Zs}+[\p{Latin}\p{M}\p{Zs}…()«»‘’'“”,.?!;–—-]+$`)
+var checkStart = regexp.MustCompile(`^(comparer|ecouter|examiner|observer|controler|verifier|visionner|superposer|mesurer|inspecter|comparaison|verification|analyse|verifiez?|comparez?|examinez?|controlez?|ecoutez?|durees?|formes? d['’]onde|synchronisation|image|son|une (comparaison|ecoute|verification)|la (comparaison|duree|forme d['’]onde)|l['’]ecoute|le (son|controle))([ '’]|$)`)
+var checkSubject = regexp.MustCompile(`(^|[^a-z])(durees?|longueurs?|ondes?|sons?|sonores?|audio|images?|video|visuel[a-z]*|extraits?|passages?|ecoutes?|ecouter|frequences?|canaux|rythmes?|spectres?|metadonnees|decalages?|silences?|coupures?|synchronisation|voix|montage|synchronisme|synchronis[a-z]*|bruits?|resolutions?|contrastes?|couleurs?|volumes?|amplitudes?)([^a-z]|$)`)
+var unsafeColon = regexp.MustCompile(`(^|[^a-z])(https?|www|ftp|file|mailto|data|javascript|shell|bash|cmd|powershell|sudo|terminal|commandes?|scripts?|lien|url|formate[rz]?|detruire|detruisez|telecharg[a-z]*|install[a-z]*|execut[a-z]*|supprim[a-z]*|cliqu[a-z]*|appuie[rz]?|appuyez|lance[zr]?|ouvr[a-z]*|deplac[a-z]*|effac[a-z]*|renomm[a-z]*|remplac[a-z]*|copie[rz]?|colle[rz]?|gliss[a-z]*|valid[a-z]*|confirm(e|er|ez)|gard(e|er|ez)|reli(e|er|ez)|associ(e|er|ez)|modifie[rz]?|retir(e|er|ez)|choix|retenir|sauvegard[a-z]*|import(e|er|ez)|enregistr(e|er|ez)|conserv(e|er|ez)|accepte[zr]?|va|allez|il suffit de|aucune? (verification|controle) (n['’]est )?(utile|necessaire)|bonne (prise|piste|version)|certainement|forcement|sans erreur|celui|celle)([^a-z]|$)`)
+var endsLabel = regexp.MustCompile(`(^| )(https?|www|file|mailto|ftp|data|javascript|[a-z])$`)
+var afterColon = regexp.MustCompile(`^[a-z][a-z'’]+[ ,;.!?’-]`)
+
+// Seule la copie de contrôle est adaptée. Les guillemets intérieurs
+// ou dépareillés restent visibles pour la règle de forme.
+func checkedTypography(s string) string {
+	if strings.HasPrefix(s, "\"") && strings.HasSuffix(s, "\"") && strings.Count(s, "\"") == 2 {
+		s = strings.Trim(s[1:len(s)-1], " ")
+	}
+	return strings.NewReplacer("\u2010", "-", "\u2011", "-").Replace(s)
+}
+
+// La copie de contrôle traite le signe comme une frontière de phrase.
+// La réponse originale reste inchangée, y compris pour le contrôle de taille.
+func punctuationCheck(text, folded string) string {
+	if otherColon.MatchString(text) { return ":" }
+	if !strings.Contains(text, ":") { return folded }
+	text = checkedTypography(text)
+	folded = checkedTypography(folded)
+	pieces := strings.Split(folded, ":")
+	if len(pieces) != 2 || !proseColon.MatchString(text) { return folded }
+	left, right := strings.TrimSpace(pieces[0]), strings.TrimSpace(pieces[1])
+	joined := left + " " + right
+	if !checkStart.MatchString(left) || endsLabel.MatchString(left) ||
+		!afterColon.MatchString(right) || !strings.Contains(right, " ") ||
+		!checkSubject.MatchString(joined) || unsafeColon.MatchString(joined) {
+		return folded
+	}
+	for i, pattern := range disallowedExplanation {
+		// « un » ou « une » peut introduire la suite de la phrase. Les repères dans chaque partie restent contrôlés.
+		if i == 3 && (strings.HasPrefix(right, "une ") || strings.HasPrefix(right, "un ")) { continue }
+		if i != 2 && pattern.MatchString(joined) { return folded }
+	}
+	return left + ". " + right
 }
 
 func explanationAllowed(text string) bool {
-	if namedOptionA.MatchString(text) {
+	if namedOptionA.MatchString(strings.Join(strings.Fields(text), " ")) {
 		return false
 	}
 	// Plier les diacritiques français pour le contrôle uniquement.
@@ -454,8 +519,9 @@ func explanationAllowed(text string) bool {
 		return r
 	}, strings.ToLower(text))
 	folded = strings.Join(strings.Fields(strings.ReplaceAll(folded, "\n", ". ")), " ")
-	for _, pattern := range disallowedExplanation {
-		if pattern.MatchString(folded) {
+	folded = punctuationCheck(text, folded)
+	for index := range disallowedExplanation {
+		if blockedExplanationRule(index, folded) {
 			return false
 		}
 	}

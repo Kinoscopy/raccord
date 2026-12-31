@@ -1,4 +1,4 @@
-# Essayer Raccord 1.3 avec REAPER ou Live 12
+# Essayer Raccord 1.3.1 avec REAPER ou Live 12
 
 Décompresse tous les fichiers ensemble. Dans **Raccord**, sélectionne **Demo-REAPER.rpp** ou **Demonstration.als**, puis le dossier **Medias**. Ces extraits fictifs servent uniquement au lecteur de Raccord. Ne les ouvre pas comme projets dans une station audio.
 

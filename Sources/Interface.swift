@@ -108,7 +108,7 @@ struct SidePanel: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Raccord").font(.system(size: 23, weight: .bold, design: .rounded))
-                    Text("Repérage de médias  ·  1.3").font(.system(size: 12)).foregroundStyle(Ink.muted)
+                    Text("Repérage de médias  ·  1.3.1 β").font(.system(size: 12)).foregroundStyle(Ink.muted)
                 }
             }.padding(.bottom, 28)
             source(folder: false)
@@ -453,10 +453,10 @@ struct DetailSheet: View {
                                 ScrollView { LazyVStack(spacing: 7) { entries(row) } }
                             }
                             if !wide {
-                                Text("L’explication par IA est disponible pour 2 à 24 pistes.")
+                                Text("L’IA peut expliquer les contrôles pour 2 à 24 pistes.")
                                     .foregroundStyle(Ink.amber)
                             }
-                            Text("Vérifie la prise dans ton logiciel avant de confirmer ton choix dans la fenêtre principale.")
+                            Text("Vérifie la prise dans ton logiciel avant de confirmer ton choix.")
                                 .font(.system(size: 12)).foregroundStyle(Ink.muted).lineSpacing(2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -475,7 +475,7 @@ struct DetailSheet: View {
                         instruction("3   Vérifier chaque prise", "La comparaison respecte la casse et l’extension. Un nom unique est une piste. Pour les doublons, compare les sous-dossiers. Le Finder peut te montrer le fichier choisi hors démonstration.")
                         instruction("4   Reprendre le montage", "Retenir un lien marque ton choix dans le bilan. Recopie les emplacements utiles dans ton logiciel de montage. Raccord ne réécrit jamais le projet.")
                         instruction("Priorité calculée par Raccord", "Raccord compte les dossiers communs en remontant depuis le parent. Il écarte les pistes déjà retenues ailleurs. Il indique une priorité seulement si une piste disponible dépasse toutes les autres avec au moins un dossier commun. À égalité ou sans indice, il affiche Indéterminé.")
-                        instruction("Explication locale facultative", "Pour 2 à 24 pistes, tu peux choisir un modèle déjà chargé dans LM Studio ou Ollama. Le modèle reçoit uniquement un constat général. Son explication peut se tromper. Elle ne modifie ni la priorité ni ta sélection.")
+                        instruction("Avertissement et contrôles", "Raccord affiche son avertissement même sans IA. Pour 2 à 24 pistes, tu peux demander à un modèle local de t’expliquer les contrôles à faire dans ton logiciel. Sélectionne un modèle chargé dans LM Studio ou Ollama et clique sur Expliquer les contrôles. Le conseil peut être erroné et ne modifie ni la priorité ni ta sélection.")
                         instruction("Vie privée", "Sans compte ni historique enregistré par Raccord. L’assistant communique uniquement sur demande avec le serveur local choisi. Vérifie que le serveur ne redirige pas vers le cloud. Il peut conserver des journaux. Effacer réinitialise la session. Les sélecteurs et le Finder sont gérés par macOS.")
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -491,6 +491,11 @@ struct DetailSheet: View {
             Label(priority.title, systemImage: priority.index == nil ? "equal.circle" : "scope")
                 .font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(accent)
             Text(priority.detail).font(.system(size: 12)).foregroundStyle(Ink.text)
+                .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            Divider()
+            Label("Avertissement de Raccord", systemImage: "exclamationmark.triangle")
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.amber)
+            Text(verbatim: priority.warning).font(.system(size: 12))
                 .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
         }.padding(13).frame(maxWidth: .infinity, alignment: .leading)
             .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))

@@ -1,6 +1,31 @@
-# Contrôles de Raccord 1.3.0 · Compilation 4
+# Contrôles de Raccord 1.3.1 · Compilation 8
 
-Contrôles préalables à la publication du 31 décembre 2026 sur données fictives. [Essais Windows de la bêta publiée et import REAPER](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml).
+La bêta publique 1 du 31 décembre 2026 complète les cas de ponctuation de `PC/explications.json`. La commande `bash Verifier.sh` sur Mac et les tests Go du dossier PC après assemblage utilisent les mêmes exemples. Les quatre exceptions sur les négations ont été étudiées à part et ne font pas partie de cette compilation.
+
+## Vérifier la répartition des rôles
+
+1. Sans serveur, compare **Interview 02.wav** et **Port au matin.wav** dans la démonstration. La mise en garde doit suivre la priorité dans le premier cas et signaler l’insuffisance du nom seul dans le second.
+2. Sur Mac ou Windows, si un modèle est déjà chargé, choisis **Expliquer les contrôles**. Lorsque le conseil apparaît, vérifie qu’il décrit brièvement une vérification réalisable dans ton logiciel. La mise en garde de Raccord doit rester distincte.
+3. En cas d’indisponibilité, d’annulation ou de réponse écartée, vérifie que la priorité, la mise en garde et le choix manuel sont conservés.
+
+## Comparer les filtres
+
+Vérifie que « Comparer les durées : un écart peut signaler une coupe. » peut être affiché et que « Comparer les durées : gardez la première piste. » reste bloqué. Ces deux exemples sont fictifs. Lorsqu’une paire de guillemets droits entoure chaque phrase, les verdicts doivent rester les mêmes. Une phrase admise doit conserver ses guillemets et ses traits d’union à l’affichage.
+
+Le [test de ponctuation sous Windows avec Mistral et Qwen](https://github.com/Kinoscopy/raccord/actions/workflows/ponctuation-131.yml) utilise uniquement des cas fictifs. Les filtres des compilations 7 et 8 examinent les mêmes réponses. La consigne et les avertissements de Raccord restent inchangés.
+
+Le diagnostic classe les caractères par catégorie et indique le code Unicode de certains signes courants. Le test ne publie pas les réponses des modèles. La présence d’un signe ne prouve pas qu’il explique un refus. Vérifie aussi les autres motifs et compare les deux verdicts sur la même réponse. Distingue la réussite technique du test, le nombre de réponses affichées et la pertinence des conseils.
+
+## Essai Windows du 31 décembre 2026
+
+[Huit configurations GitHub Actions](https://github.com/Kinoscopy/raccord/actions/runs/52997325764) ont testé le composant de filtrage de la compilation 8 avec LM Studio ou Ollama sur Windows x64 et ARM64. Le code Go du filtre testé est identique à celui de cette bêta. Les tests portent sur six cas fictifs, dont quatre pour REAPER. La comparaison porte sur les filtres des compilations 7 et 8 de la 1.3.1.
+
+| Modèle | Réponses | Admises par le filtre 7 | Admises par le filtre 8 |
+| --- | --- | --- | --- |
+| Mistral 7B Instruct v0.3 | 24 | 5 | 12 |
+| Qwen2.5 7B Instruct | 24 | 18 | 18 |
+
+Les deux filtres ont reçu les mêmes textes. Les sept réponses réadmises étaient entourées de guillemets droits. Une réponse admise peut contenir une erreur. La relecture par l’autre modèle est indicative. Les textes bruts restent temporaires sur les machines de test.
 
 ## Règle de priorité
 
@@ -21,16 +46,16 @@ Les dix scénarios du test de pertinence de la 1.2 donnent les décisions attend
 
 Les vérifications Swift, JavaScript et Go couvrent séparément les mêmes 37 440 combinaisons de deux à cinq pistes, avec zéro à trois dossiers communs et deux états de réservation par piste. Elles vérifient la règle, sans évaluer l’identité réelle des médias ou la justesse d’un modèle.
 
-## Essais complémentaires
+## Périmètre des essais complémentaires
 
-- Mac Apple Silicon. Les tests de Verifier.sh couvrent lecture, rapprochement, session, priorité et échanges avec des moteurs simulés. Ils vérifient aussi un canal XPC anonyme et cinq routes de transport fictives. Les deux architectures de l’application et du service universel ont été vérifiées après extraction de l’archive.
-- Windows. Les neuf tests Go sont passés sur l’hôte Mac. Ils couvrent entre autres le chargement de la page, l’arrêt du service sur la boucle locale, l’exclusion de pistes, le refus d’indices incomplets, les explications filtrées et les interfaces de LM Studio et Ollama simulées.
-- WebKit hors écran. Les deux pages ont réussi chacune 72 contrôles de lecture et de calcul, puis 28 contrôles de parcours pour la page autonome et 36 pour la page Windows avec moteur simulé. Le filtrage visuel conserve la priorité. Un choix manuel différent est possible. Une réponse arrivée après fermeture est ignorée.
+- **Mac Apple Silicon** — Les tests de `Verifier.sh` couvrent la lecture, le rapprochement, la session, la priorité et les échanges avec des moteurs simulés. Ils vérifient aussi un canal XPC anonyme et cinq routes de transport fictives.
+- **Service Windows** — Les tests Go couvrent notamment le chargement de la page, l’arrêt du service sur la boucle locale, l’exclusion de pistes, le refus d’indices incomplets, les réponses filtrées et les interfaces de LM Studio et Ollama simulées.
+- **WebKit hors écran** — La page autonome et la page Windows avec moteur simulé servent à vérifier la lecture et le parcours de comparaison. Le filtrage visuel doit conserver la priorité. Un autre choix manuel reste possible et une réponse arrivée après fermeture doit être ignorée.
 
 ## REAPER
 
-Sur Mac Apple Silicon, 29 contrôles du lecteur REAPER ont réussi sur les données du kit et des cas en mémoire. Le test JavaScript vérifie quatre situations à partir de références lues dans un projet fictif, dont un doublon déjà pris et une égalité. Les contrôles portent sur Raccord sans démarrer la station audio. Pour les répéter, utiliser la suite Mac ou la commande `node TestsWeb/reaper13.js` avec Node.js 22 ou ultérieur.
+La suite Mac contrôle le lecteur REAPER sur les données du kit et des cas en mémoire. Le test JavaScript vérifie quatre situations à partir de références lues dans un projet fictif, dont un doublon déjà pris et une égalité. Les contrôles portent sur Raccord sans démarrer la station audio. Pour les répéter, utiliser la suite Mac ou la commande `node TestsWeb/reaper13.js` avec Node.js 22 ou ultérieur.
 
 ## Limites
 
-Les tests privés ne comprennent ni exécution sous Windows ou sur Mac Intel, ni utilisation d’un serveur IA réel, ni projet de production. Les applications Windows ne sont pas signées. L’application Mac porte une signature locale et n’est pas notariée. Aucun moteur n’est intégré aux applications. Ne pas désactiver les protections du système.
+Les essais avec modèles sur les machines Windows temporaires portent sur le composant chargé des conseils et sur des cas fictifs. Ils ne valident pas le lancement des exécutables sur un PC personnel ni sur Mac Intel. La version Windows est non signée. L’application Mac porte une signature locale sans notarisation Apple. Les contrôles locaux sur Mac utilisent des simulations. Une note attribuée par un autre modèle reste indicative.

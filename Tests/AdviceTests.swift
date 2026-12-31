@@ -10,6 +10,17 @@ struct AdviceTests {
             Brief(clues: values.map { .init(same: abs($0), taken: $0 < 0) })
         }
 
+        func expectedWarning(for reason: Brief.Reason) -> String {
+            switch reason {
+            case .priority: return "Les dossiers concordent, mais le contenu du média reste à vérifier."
+            case .tie: return "Les dossiers ne permettent pas de départager ces médias."
+            case .none: return "Le nom du fichier seul ne permet pas de reconnaître le média."
+            case .unavailable: return "Aucune piste n’est disponible. Vérifie les associations déjà retenues."
+            }
+        }
+        let warnings = [Brief.Reason.priority, .tie, .none, .unavailable].map { expectedWarning(for: $0) }
+        check(Set(warnings).count == 4)
+
         // Les dix cas publiés pour la 1.2, puis des cas limites.
         let cases: [([Int], Int?, Brief.Reason)] = [
             ([3,0],0,.priority), ([0,3],1,.priority), ([2,1],0,.priority), ([1,2],1,.priority),
@@ -21,6 +32,8 @@ struct AdviceTests {
             let item = make(values)
             check(item.result?.reason == reason && item.result?.index == index)
             check(item.text != nil && item.text!.rangeOfCharacter(from: .decimalDigits) == nil)
+            check(item.result?.warning == expectedWarning(for: reason))
+            check(!warnings.contains { item.text!.contains($0) })
         }
         check(make([3,0]).text == make([0,24]).text)
         check(make([3,0]).text != make([2,2]).text)
@@ -30,6 +43,11 @@ struct AdviceTests {
         check(make(Array(repeating:1,count:24)).text != nil)
         let many = make(Array(repeating:0,count:49999)+[1])
         check(many.result?.index == 49999 && many.text == nil)
+        // Les mêmes avertissements restent accessibles au-delà des 24 pistes de l’IA.
+        for (values, _, reason) in cases {
+            let localOnly = make(values + Array(repeating: -1, count: 25))
+            check(localOnly.text == nil && localOnly.result?.warning == expectedWarning(for: reason))
+        }
         let name = "Sentinelle-Couleur.wav"
         let paths = ["XL/DossierX/B/" + name, "XL/DossierY/A/" + name]
         let refs = ["/Ancien/DossierY/A/" + name, "Z:\\DossierX\\B\\" + name]
@@ -72,6 +90,7 @@ struct AdviceTests {
                 else { expected = .priority }
                 let value = Brief(clues:items).result!
                 precondition(value.reason == expected && value.index == (expected == .priority ? ranked.first : nil))
+                precondition(value.warning == expectedWarning(for: expected))
                 count += 1
             }
         }

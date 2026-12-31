@@ -16,6 +16,7 @@ client=(Partage/*.swift Sources/Connector.swift Sources/LocalPanel.swift)
 verifier_module TestPanel "${client[@]}" Sources/Matching.swift Sources/Advice.swift Tests/PanelTests.swift
 verifier_module TestBridge "${client[@]}" Moteur/{Worker,Router,Providers,Loopback}.swift Tests/BridgeTests.swift
 verifier_module TestLoopback Partage/Contracts.swift Moteur/Loopback.swift Tests/LoopbackTests.swift
+verifier_module TestExplications Partage/Contracts.swift Tests/ExplanationTests.swift
 verifier_module TestProviders Partage/Contracts.swift Moteur/Providers.swift Tests/ProviderTests.swift
 verifier_module TestOllama Partage/Contracts.swift Moteur/Providers.swift Tests/OllamaContractTests.swift
 verifier_module TestAdvice Partage/Brief.swift Sources/Matching.swift Sources/Advice.swift Tests/AdviceTests.swift

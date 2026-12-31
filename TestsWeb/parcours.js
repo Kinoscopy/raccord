@@ -6,10 +6,16 @@ const wait=()=>new Promise(r=>setTimeout(r,45));
 try{
  const pc=!!window.RaccordLocal;
  const hit=[];
- let fake="La proximité des dossiers constitue un indice.", slow=null;
+ const warning=(reason,when)=>{
+   const node=by('priorityWarning');
+   check(!!node.getClientRects().length&&node.textContent===RaccordCore.warning(reason)&&by('warningLabel').textContent==='Avertissement de Raccord',when);
+ };
+ let fake='Une comparaison des durées dans le logiciel aide à repérer une prise tronquée.', slow=null;
  if(pc) window.fetch=async (url,options)=>{
    const q=JSON.parse(options.body);hit.push([url,q]);
    if(url.endsWith('/ping') ||url.endsWith('/quit')) return {ok:true,status:204};
+   if(fake==='offline')throw Error('Moteur hors ligne');
+   if(fake==='rejected')return {ok:true,status:200,json:async()=>({error:'Explication écartée. La priorité calculée par Raccord reste inchangée.'})};
    if(fake==='delay')await new Promise(r=>slow=r);
    return {ok:true,status:200,json:async()=>({data:url.endsWith('models')?['qwen-test']:fake})};
  };
@@ -21,12 +27,15 @@ try{
  check(by('options').children[0].textContent.includes('Voix/Interview'),'ordre');
  check(by('pick').disabled,'choix explicite');
  check(by('priorityTitle').textContent.startsWith('P1 '),'priorité locale');
+ warning('priority','avertissement sans modèle');
  check(by('advice').hidden===!pc,'explication optionnelle');
  const filter=v=>{by('filterPath').value=v;by('filterPath').dispatchEvent(new Event('input'))};
  filter('Mix');
  check(!by('filterNotice').hidden&&by('priorityTitle').textContent.startsWith('P1 ')&&by('options').children[0].textContent.includes('P2'),'priorité stable si filtre');
+ warning('priority','avertissement inchangé avec filtre');
  filter('');
  if(pc){
+   check(by('ask').textContent==='Expliquer les contrôles','rôle du modèle');
    check(hit.length===0,'aucune requête au lancement');
    by('provider').value='ollama';by('provider').dispatchEvent(new Event('change'));
    click('refresh');await wait();
@@ -36,16 +45,29 @@ try{
    click('ask');await wait();
    check(by('aiStatus').textContent===fake&&!by('answerLabel').hidden,'explication reçue');
    check(by('pick').disabled&&by('priorityTitle').textContent.startsWith('P1 '),'aucune décision IA');
+   warning('priority','avertissement après réponse du modèle');
    fake='P2 en premier.';click('ask');await wait();
    check(by('aiStatus').textContent.includes('écartée')&&by('pick').disabled,'texte non conforme écarté');
-   fake='delay';click('ask');await wait();by('compareDialog').close();await wait();
+   warning('priority','avertissement après rejet par la page');
+   fake='rejected';click('ask');await wait();
+   check(by('aiStatus').textContent.includes('écartée')&&by('answerLabel').hidden,'rejet par le service');
+   warning('priority','avertissement après rejet par le service');
+   fake='offline';click('ask');await wait();
+   check(by('aiStatus').textContent.includes('indisponible')&&by('answerLabel').hidden,'modèle inaccessible');
+   warning('priority','avertissement hors ligne');
+   fake='delay';click('ask');await wait();
+   warning('priority','avertissement pendant la requête');
+   by('compareDialog').close();await wait();
+   check(!by('priorityWarning').textContent,'avertissement réinitialisé à la fermeture');
    click('compare');fake='Réponse périmée.';slow();await wait();
    check(!by('aiStatus').textContent.includes('périmée')&&by('pick').disabled,'explication tardive ignorée');
+   warning('priority','avertissement après réponse périmée');
    const body=hit.at(-1)[1];
    check(JSON.stringify(body)===JSON.stringify({provider:'ollama',model:'qwen-test',clues:[{same:1,taken:false},{same:0,taken:false}]}),'uniquement les indices');
  }
  by('compareDialog').close();await wait();by('list').children[1].click();click('compare');
  check(by('priorityTitle').textContent==='Indéterminé'&&by('pick').disabled,'abstention sans indice');
+ warning('none','avertissement sans indice');
  by('compareDialog').close();await wait();by('list').children[5].click();click('compare');
  by('options').children[0].click();click('pick');await wait();
  check(!by('undo').hidden&&by('dest').textContent==='Voix/Interview 02.wav','choix');
@@ -79,6 +101,7 @@ try{
  click('compare');by('options').children[0].click();click('pick');await wait();
  by('list').children[1].click();click('compare');
  check(by('priorityTitle').textContent.startsWith('P2 ')&&by('options').children[0].disabled&&by('pick').disabled,'P1 déjà retenue, P2 prioritaire');
+ warning('priority','avertissement après exclusion');
  by('options').children[2].click();click('pick');await wait();
  check(by('dest').textContent==='Mix/f.wav','choix humain différent de la priorité');
  by('list').children[0].click();click('undo');
@@ -89,10 +112,23 @@ try{
  choose('source',[new File(['A/B/f.wav'],'une-liste.txt')]);await wait();
  choose('folder',['X/B/f.wav','Y/B/f.wav'].map(media));await wait();
  click('compare');check(by('priorityTitle').textContent==='Indéterminé'&&by('priorityReason').textContent.includes('égalité'),'égalité positive');
+ warning('tie','avertissement en cas d’égalité');
  by('compareDialog').close();await wait();
  choose('folder',[media('A/B/f.wav'), ...Array.from({length:24},(_,i)=>media('Disque'+i+'/f.wav'))]);await wait();
  click('compare');
+ warning('priority','avertissement hors limite de l’IA');
  check(by('options').children.length===25&&by('priorityTitle').textContent.startsWith('P1 ')&&by('advice').hidden,'priorité locale pour 25 pistes');
+ by('compareDialog').close();await wait();
+ click('reset');
+ choose('source',[new File(['A/f.wav\nB/f.wav\nC/f.wav'],'trois.txt')]);await wait();
+ choose('folder',['A/f.wav','B/f.wav'].map(media));await wait();
+ for(const ordinal of [0,1]){
+   by('list').children[ordinal].click();click('compare');
+   by('options').children[0].click();click('pick');await wait();
+ }
+ by('list').children[2].click();click('compare');
+ check([...by('options').children].every(option=>option.disabled)&&by('pick').disabled,'aucune attribution possible');
+ warning('unavailable','avertissement pour toutes les pistes retenues');
  by('compareDialog').close();await wait();
  click('reset');click('demo');click('compare');await wait();
  return JSON.stringify({checks,pc,ok:true})

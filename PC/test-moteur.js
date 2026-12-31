@@ -42,6 +42,11 @@ globalThis.testMoteur = async function testMoteur() {
     const result = core.priority(Object.freeze(clues));
     same([result.index,result.reason], [index,reason], 'priorité '+scores.join(','));
   }
+  same(core.warning('priority'),'Les dossiers concordent, mais le contenu du média reste à vérifier.','avertissement en cas de priorité');
+  same(core.warning('tie'),'Les dossiers ne permettent pas de départager ces médias.','avertissement en cas d’égalité');
+  same(core.warning('none'),'Le nom du fichier seul ne permet pas de reconnaître le média.','avertissement sans indice');
+  same(core.warning('unavailable'),'Aucune piste n’est disponible. Vérifie les associations déjà retenues.','avertissement si toutes les pistes sont retenues');
+  same(core.warning('inconnu'),'','aucun texte emprunté à un motif inconnu');
   same(core.priority([]),null,'aucune piste');
   same(core.priority([{same:2,taken:false}]),null,'piste unique');
   same(core.priority(core.clues(rows[1])).reason,'none','démo sans indice');

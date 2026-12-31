@@ -1,4 +1,4 @@
-/* Raccord 1.3 — lecteur local. Le contenu des médias n’est jamais demandé. */
+/* Raccord 1.3.1 — lecteur local. Le contenu des médias n’est jamais demandé. */
 (() => {
   'use strict';
   const MiB = 1024 * 1024;
@@ -250,6 +250,17 @@
     return {index, reason, same, available, tied};
   }
 
+  // Les mises en garde restent disponibles hors ligne, même sans modèle.
+  function warning(reason) {
+    switch (reason) {
+      case 'priority': return 'Les dossiers concordent, mais le contenu du média reste à vérifier.';
+      case 'tie': return 'Les dossiers ne permettent pas de départager ces médias.';
+      case 'none': return 'Le nom du fichier seul ne permet pas de reconnaître le média.';
+      case 'unavailable': return 'Aucune piste n’est disponible. Vérifie les associations déjà retenues.';
+      default: return '';
+    }
+  }
+
   function match(references, files) {
     if (references.length > 5000) fail(tooMany);
     if (files.length > 50000) fail(tooManyFiles);
@@ -279,5 +290,5 @@
       return {id, original, name, candidates, state};
     });
   }
-  globalThis.RaccordCore = Object.freeze({demo, read, inventory, match, clues, priority});
+  globalThis.RaccordCore = Object.freeze({demo, read, inventory, match, clues, priority, warning});
 })();

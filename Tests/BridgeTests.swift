@@ -41,6 +41,8 @@ struct BridgeTests {
                 precondition(!["Voix", "Interview", "Mix", ".wav", "Volumes", "Ancien"].contains { wire.contains($0) })
                 if path != "/api/show" {
                     precondition(wire.contains("Seul Raccord établit la priorité") && wire.contains("Un seul emplacement disponible"))
+                    precondition(wire.contains("un contrôle pratique") && wire.contains("une seule phrase"))
+                    precondition(!wire.contains("Les dossiers concordent, mais"))
                     precondition(!["P1","P2","dossiers concordants =","same","taken"].contains { wire.contains($0) })
                 }
             }

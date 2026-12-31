@@ -21,7 +21,7 @@ struct Render {
         let panel = LocalPanel { request, completion in
             switch request.operation {
             case .list: completion(.models(["qwen3:8b", "mistral:latest"]))
-            case .compare: completion(.answer("Un même dossier peut contenir plusieurs versions d’une prise. Une écoute dans le logiciel de montage aide à les distinguer."))
+            case .compare: completion(.answer("Comparer les formes d’onde dans la timeline permet de repérer un décalage au début de la prise."))
             }
             return {}
         }

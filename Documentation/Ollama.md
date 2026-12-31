@@ -1,8 +1,8 @@
-# Ollama avec Raccord 1.3
+# Ollama avec Raccord 1.3.1
 
 1. Si tu utilises déjà Ollama, démarre son serveur avec un modèle de conversation chargé en local et sans relais distant.
-2. Dans la démonstration de Raccord, ouvre **Comparer** sur **Interview 02.wav**. La priorité doit déjà être visible.
+2. Dans la démonstration de Raccord, ouvre **Comparer** sur **Interview 02.wav**. La priorité et la mise en garde de Raccord doivent déjà être visibles.
 3. Choisis **Ollama**, actualise les modèles disponibles puis sélectionne le modèle voulu.
-4. Appuie sur **Expliquer ce résultat**. Vérifie que le texte reste séparé de la priorité. Un échec ou une explication écartée ne doit modifier aucune piste.
+4. Appuie sur **Expliquer les contrôles**. Vérifie que le modèle décrit brièvement un contrôle concret. La priorité, la mise en garde et la sélection doivent rester inchangées, même en cas d’échec ou de rejet de la réponse.
 
-[Ce qui circule et comment le filtre fonctionne](Modeles-locaux.md) · [Contrôles préalables](Verification.md) · [Essais Windows](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml)
+[Ce qui circule et comment le filtre fonctionne](Modeles-locaux.md) · [Contrôles préalables](Verification.md) · [Test de ponctuation sous Windows](https://github.com/Kinoscopy/raccord/actions/workflows/ponctuation-131.yml)

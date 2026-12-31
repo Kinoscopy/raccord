@@ -6,7 +6,7 @@ struct Providers: Sendable {
     let send: @Sendable (Engine, String, Data?) async throws -> Data
     private typealias Object = [String: Any]
 
-    private static let systemMessage = "Tu expliques en français le résultat déjà calculé par Raccord pour des médias déplacés. Seul Raccord établit la priorité. Ne propose aucun choix. Ne prétends pas connaître le contenu des fichiers. Aucun lien, chemin, outil, commande ou raisonnement interne."
+    private static let systemMessage = "Tu aides à vérifier des médias dans un logiciel de montage. Seul Raccord établit la priorité. Raccord affiche déjà le constat et l’avertissement. Ton unique rôle est d’expliquer un contrôle pratique en français. Tu n’as pas accès aux fichiers. Aucun choix de piste, nom de fichier, numéro, lien, chemin, commande ou raisonnement interne."
 
     private func request(_ engine: Engine, _ route: String, _ body: Object? = nil) async throws -> Object {
         guard !Task.isCancelled else { throw BridgeFailure.cancelled }

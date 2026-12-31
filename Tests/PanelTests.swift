@@ -14,6 +14,8 @@ struct PanelTests {
         let review = Example.review()
         let row = review.rows[5]
         let brief = Advice.brief(row: row, paths: row.ranked(), review: review)!
+        let warning = brief.result!.warning
+        check(!warning.isEmpty && brief.text?.contains(warning) == false)
         check(brief.clues.map(\.same) == [1, 0])
         check(brief.clues.map(\.taken) == [false, false])
         check(panel.selected == nil && pending.isEmpty)
@@ -39,11 +41,11 @@ struct PanelTests {
         panel.select("mistral")
         check(panel.selected == "mistral")
         panel.advise(brief)
-        check(panel.activity == .comparing)
+        check(panel.activity == .comparing && brief.result?.warning == warning)
         if case .compare(let chosen, let outgoing) = pending[3].0.operation {
             check(chosen == "mistral" && outgoing == brief)
             let wire = String(decoding: try JSONEncoder().encode(pending[3].0), as: UTF8.self)
-            check(!["Voix", "Interview", "Mix", ".wav", "Volumes", "Ancien", "prompt"].contains { wire.contains($0) })
+            check(![warning, "Voix", "Interview", "Mix", ".wav", "Volumes", "Ancien", "prompt"].contains { wire.contains($0) })
         } else { fatalError("Mauvaise opération") }
         panel.select("qwen")
         pending[3].1(.answer("P2"))
@@ -51,6 +53,7 @@ struct PanelTests {
         panel.advise(brief)
         pending[4].1(.answer("P1"))
         check(panel.answer == nil && panel.error == .unsafeReply && panel.activity == nil)
+        check(brief.result?.warning == warning)
         check(brief.result?.index == 0 && review.chosen.isEmpty)
         panel.dismiss()
         check(panel.selected == "qwen" && panel.answer == nil)
@@ -67,12 +70,15 @@ struct PanelTests {
         panel.refresh()
         pending[8].1(.failure(.offline))
         check(panel.error == .offline && panel.activity == nil)
+        check(brief.result?.warning == warning && panel.answer == nil)
         panel.refresh()
         pending[9].1(.models(["qwen"]))
         panel.select("qwen")
         panel.advise(brief)
-        pending[10].1(.answer("Un dossier commun ne suffit pas."))
-        check(panel.answer == "Un dossier commun ne suffit pas." && panel.error == nil)
+        let control = "Une écoute des extraits permet de repérer une différence de timbre."
+        pending[10].1(.answer(control))
+        check(panel.answer == control && panel.error == nil)
+        check(brief.result?.warning == warning && panel.answer != warning)
         check(brief.result?.index == 0 && review.chosen.isEmpty)
         panel.reset()
         check(panel.engine == .lmStudio && panel.error == nil && panel.models.isEmpty)

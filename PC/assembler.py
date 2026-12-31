@@ -6,7 +6,7 @@ load=lambda f:(folder/f).read_text(encoding="utf-8")
 icon='data:image/png;base64,'+base64.b64encode((folder/'raccord.png').read_bytes()).decode('ascii')
 template=load('interface.html')
 assert '<!--RACCORD_CORE-->' in template and '__RACCORD_ICON__' in template
-for pc,name in [(True,folder/'fenetre.html'),(False,folder.parent/'Raccord-1.3-Portable.html')]:
+for pc,name in [(True,folder/'fenetre.html'),(False,folder.parent/'Raccord-1.3.1-Portable.html')]:
     scripts=load('moteur.js') + ('\n'+load('local.js') if pc else '')
     assert '</script' not in scripts.lower()
     policy="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src "+("'self'" if pc else "'none'")+"; base-uri 'none'; form-action 'none'; object-src 'none'"

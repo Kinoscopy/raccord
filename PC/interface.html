@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<title>Raccord 1.3 · Liens des médias</title>
+<title>Raccord 1.3.1 β · Liens des médias</title>
 <style>
 :root{color-scheme:dark;--base:#0d131b;--panel:#131c26;--raised:#1b2633;--line:#2a3848;--mint:#69e3c3;--soft:#aabed2;--ink:#eef5fc;--gold:#ffbf69;--blue:#85c3ff;--red:#ff9991;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--base);color:var(--ink)}
 *{box-sizing:border-box}
@@ -100,7 +100,9 @@ dialog h2{font-size:21px}
 #priority{padding:12px 14px;border:1px solid #335571;border-radius:11px;background:#152838;display:grid;gap:4px}
 #priority .tag,#priorityTitle,.candidate.priority b{color:var(--blue)}
 #priorityTitle{font-size:15px;line-height:1.35}
-#priorityReason{font-size:12.5px}
+#priorityReason,#priorityWarning{font-size:12.5px}
+.priorityWarning{display:grid;gap:3px;border-top:1px solid #ffffff24;margin-top:5px;padding-top:8px}
+.priorityWarning strong{font-size:12px;color:var(--gold)}
 #priority.uncertain{border-color:#544533;background:#272520}
 #priority.uncertain .tag,#priority.uncertain #priorityTitle{color:var(--gold)}
 #filterNotice{font-size:12px;color:var(--gold)}
@@ -145,7 +147,7 @@ dialog h2{font-size:21px}
 <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
 </svg>
 <aside aria-label="Fichiers à comparer">
-<div class="flex brand"><img src="__RACCORD_ICON__" width="45" height="45" alt=""><div><strong>Raccord</strong><small>Repérage de médias · 1.3 β</small></div></div>
+<div class="flex brand"><img src="__RACCORD_ICON__" width="45" height="45" alt=""><div><strong>Raccord</strong><small>Repérage de médias · 1.3.1 β</small></div></div>
 <section class="step">
 <h3><span class="step-number">1</span>Projet ou liste</h3>
 <div class="flex fileInfo"><svg class="unique" aria-hidden="true"><use href="#i-file"/></svg><div><bdi id="sourceName" class="over"></bdi><small id="sourceCount"></small></div></div>
@@ -199,6 +201,10 @@ dialog h2{font-size:21px}
 <span class="tag">Priorité calculée par Raccord</span>
 <h3 id="priorityTitle"></h3>
 <p id="priorityReason"></p>
+<div class="priorityWarning" role="note" aria-labelledby="warningLabel">
+<strong id="warningLabel">Avertissement de Raccord</strong>
+<p id="priorityWarning"></p>
+</div>
 </section>
 <input id="filterPath" type="search" aria-label="Filtrer par sous-dossier" placeholder="Filtrer par sous-dossier" autocomplete="off" spellcheck="false">
 <p id="filterNotice" role="status" hidden></p>
@@ -207,19 +213,19 @@ dialog h2{font-size:21px}
 <div class="flex wrap"><button class="primary" id="pick" disabled>Retenir ce lien</button><button data-close>Annuler</button></div>
 </div>
 <div class="ai stack" id="advice">
-<div class="flex spread"><h3 class="tag" id="aiHeading">Explication IA · facultative</h3><small id="endpoint"></small></div>
+<div class="flex spread"><h3 class="tag" id="aiHeading">Conseil IA · facultatif</h3><small id="endpoint"></small></div>
 <div class="stack" id="engine">
 <label for="provider">Moteur</label>
 <select id="provider"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select>
 <p class="small">Utilise un modèle local sans relais distant. Active son serveur sur cet ordinateur, puis actualise la liste.</p>
 <button id="refresh"><svg aria-hidden="true"><use href="#i-replay"/></svg>Actualiser les modèles</button>
 <select id="model" aria-label="Modèle" disabled><option value="">Choisir un modèle…</option></select>
-<button id="ask" disabled>Expliquer ce résultat</button>
-<p class="small">Sur demande, le modèle reçoit un constat général, sans noms, chemins, scores ni numéros de piste.</p>
+<button id="ask" disabled>Expliquer les contrôles</button>
+<p class="small">Le modèle explique comment vérifier le média dans ton logiciel. Il ne reçoit ni noms, ni chemins, ni scores, ni numéros de piste.</p>
 </div>
-<p class="tag" id="answerLabel" hidden>Explication du modèle · à vérifier</p>
+<p class="tag" id="answerLabel" hidden>Suggestion du modèle · à vérifier</p>
 <p class="soft" id="aiStatus" role="status"></p>
-<p class="small">L’explication peut contenir des erreurs. Elle ne modifie ni la priorité ni ta sélection.</p>
+<p class="small">La suggestion peut contenir des erreurs. Elle ne modifie ni la priorité ni ta sélection.</p>
 </div></div></dialog>
 <dialog id="bilan" aria-labelledby="reportTitle">
 <header class="dhead flex spread"><h2 id="reportTitle">Bilan de la recherche</h2><button aria-label="Fermer" data-close><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
@@ -237,7 +243,7 @@ dialog h2{font-size:21px}
 <p>Limite le choix au dossier utile. Même si la fenêtre de sélection parle d’envoi, Raccord traite les noms et les chemins sur cet ordinateur. Il ne lit pas le contenu des médias.</p>
 <h3>3 · Compare les emplacements</h3>
 <p>Raccord respecte les majuscules et compare les dossiers consécutifs en remontant depuis le dossier parent. Il écarte les pistes déjà retenues ailleurs. Pour départager des homonymes, il indique la piste qui a le plus de dossiers concordants. En cas d’égalité ou sans indice, il affiche « Indéterminé ».</p>
-<p>Le filtre ne change ni la numérotation ni la priorité. Raccord calcule le résultat hors ligne. Les applications Mac et Windows offrent en plus une explication facultative par IA locale pour 2 à 24 pistes.</p>
+<p>Le filtre ne change ni la numérotation ni la priorité. Raccord calcule la priorité et affiche son avertissement hors ligne. Pour 2 à 24 pistes, les applications Mac et Windows peuvent aussi demander à un modèle local comment vérifier le média.</p>
 <h3>4 · Vérifie la prise dans ton logiciel</h3>
 <p>Un chemin similaire ne prouve pas l’identité du média. La reconnexion reste manuelle. « Effacer » oublie la sélection et les choix. Raccord ne conserve aucun historique de session.</p>
 </div>
@@ -270,7 +276,7 @@ function resetAdvice(){
 function resetComparison(){
  candidate=null;priority=null;
  $('priority').hidden=$('filterNotice').hidden=true;
- for(const id of ['priorityTitle','priorityReason','filterNotice','refPath'])text(id,'');
+ for(const id of ['priorityTitle','priorityReason','priorityWarning','filterNotice','refPath'])text(id,'');
  $('options').replaceChildren();$('filterPath').value='';$('pick').disabled=true;
 }
 const fullReset=()=>{
@@ -386,6 +392,7 @@ function renderPriority(row){
  $('priority').classList.toggle('uncertain',index===null);
  text('priorityTitle',index===null?'Indéterminé':'P'+(index+1)+' à vérifier en premier');
  text('priorityReason',explanations[reason]+note);
+ text('priorityWarning',RaccordCore.warning(reason));
 }
 function renderCandidates(){
  const row=selected,term=norm($('filterPath').value.trim()),frag=document.createDocumentFragment();
@@ -420,12 +427,12 @@ function openCompare(onlyModel=false){
  $('tracks').parentElement.style.gridTemplateColumns=onlyModel||!explain?'minmax(0,1fr)':'';
  $('compareDialog').style.maxWidth=onlyModel?'460px':explain?'':'590px';
  text('comparisonTitle',onlyModel?'Modèle local':'Comparer les emplacements');
- text('aiHeading',onlyModel?'Serveur local':'Explication IA · facultative');
+ text('aiHeading',onlyModel?'Serveur local':'Conseil IA · facultatif');
  if(!onlyModel){
   text('refPath',selected.original);
   candidate=picks.get(selected.id)||null;
   renderPriority(selected);renderCandidates();
-  const hint=active&&!explain?' L’explication IA est disponible pour 2 à 24 pistes.':'';
+  const hint=active&&!explain?' Les suggestions de l’IA sont disponibles pour 2 à 24 pistes.':'';
   text('compareHint','Vérifie la prise dans ton logiciel avant de la retenir.'+hint);
  }
  updateAsk();
@@ -486,7 +493,7 @@ if(active){
  $('ask').onclick=async()=>{
   if(!$('compareDialog').open||$('tracks').hidden||!canAsk()||!$('model').value||busy)return;
   resetAdvice();
-  const token=request,row=selected;busy=true;updateAsk();text('aiStatus','Explication en cours…');
+  const token=request,row=selected;busy=true;updateAsk();text('aiStatus','Préparation des contrôles suggérés…');
   try{
    const reply=await window.RaccordLocal.advise($('provider').value,$('model').value,row,row.candidates.map(p=>occupied(row,p)));
    if(token!==request||row!==selected||!$('compareDialog').open)return;
@@ -498,7 +505,7 @@ if(active){
    text('aiStatus',reply);
   }catch(err){
    const discarded='Explication écartée. La priorité calculée par Raccord reste inchangée.';
-   if(token===request)text('aiStatus',err?.message===discarded?discarded:'Explication indisponible. Le résultat de Raccord reste visible.');
+   if(token===request)text('aiStatus',err?.message===discarded?'Suggestion écartée. L’avertissement de Raccord reste visible.':'Suggestion indisponible. L’avertissement de Raccord reste visible.');
   }
   finally{if(token===request){busy=false;updateAsk()}}
  };

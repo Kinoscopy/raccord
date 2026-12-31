@@ -22,6 +22,16 @@ struct ComparisonBrief: Codable, Equatable, Sendable {
             if let index { return "P\(index + 1) à vérifier en premier" }
             return "Indéterminé"
         }
+        // Avis purement local. Il reste disponible sans modèle, indépendamment de la réponse.
+        var warning: String {
+            switch reason {
+            case .priority: return "Les dossiers concordent, mais le contenu du média reste à vérifier."
+            case .tie: return "Les dossiers ne permettent pas de départager ces médias."
+            case .none: return "Le nom du fichier seul ne permet pas de reconnaître le média."
+            case .unavailable: return "Aucune piste n’est disponible. Vérifie les associations déjà retenues."
+            }
+        }
+
         var detail: String {
             let folders = same == 1 ? "un dossier commun" : "\(same) dossiers communs"
             let detail: String
@@ -82,6 +92,6 @@ struct ComparisonBrief: Codable, Equatable, Sendable {
 
     var text: String? {
         guard clues.count <= Self.maximum, let result else { return nil }
-        return result.context + "\nExplique ce constat en deux phrases courtes. Dis pourquoi cet indice a ses limites et ce que la personne peut vérifier dans son logiciel. Ne cite aucun numéro, chiffre, identifiant de piste ou nom de fichier. N’adresse aucun ordre à la personne."
+        return result.context + "\nÉcris une seule phrase de trente mots maximum, sans titre. Commence par « Comparer » ou « Écouter ». Décris un geste précis dans le logiciel et ce qu’il permet de repérer dans le son, l’image, la durée ou la forme d’onde. Ne répète ni le constat, ni les précautions, ni la priorité."
     }
 }

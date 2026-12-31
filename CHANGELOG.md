@@ -1,12 +1,19 @@
 # Versions de Raccord
 
+## 1.3.1 · Bêta publique 1 · 31 décembre 2026
+
+- [Applications Mac et Windows, page HTML et exemples](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.1-beta.1). La compilation 8 de la 1.3.1 devient la première bêta publique de cette version.
+- Raccord affiche lui-même une mise en garde adaptée à la comparaison, même si le serveur est indisponible ou que la réponse du modèle est écartée. La sélection reste manuelle.
+- Le bouton **Expliquer les contrôles** demande au modèle local de décrire un geste concret et l’indice à repérer. Le filtre accepte certains deux-points explicatifs, y compris dans une phrase entre guillemets droits.
+- [Comparaison des filtres 7 et 8 sur les mêmes 48 réponses](https://github.com/Kinoscopy/raccord/actions/runs/52997325764). Le nouveau filtre laisse passer 30 conseils au lieu de 23 sur ce jeu de cas fictifs. [Méthode et limites](Documentation/Verification.md).
+
 ## 1.3.0 · Bêta 1 · 31 décembre 2026
 
 - [Applications Mac, Windows, version HTML et exemples](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.0-beta.1).
 - Priorité calculée hors ligne. Les pistes déjà retenues sont exclues. Une égalité ou l’absence d’indices donne un résultat indéterminé.
 - Facultative, l’explication de LM Studio ou d’Ollama porte sur un constat général sans numéros ni scores. Elle ne modifie aucun choix.
 - Exemple REAPER, tests du lecteur RPP et vérification de 37 440 combinaisons par implémentation.
-- [Essais Windows sur données fictives avec Mistral et Qwen](https://github.com/Kinoscopy/raccord/actions/workflows/windows-13.yml).
+- Essais Windows sur données fictives avec Mistral et Qwen.
 
 ## 1.2.0 · Téléchargements de la bêta · 31 décembre 2026
 
@@ -35,4 +42,4 @@
 
 Première version locale pour TXT, REAPER et Final Cut Pro XML. Recherche par nom, comparaison de doublons et bilan sans chemins par défaut.
 
-[Contrôles de la version 1.2](Documentation/Verification.md)
+[Guide de vérification de la version actuelle](Documentation/Verification.md)

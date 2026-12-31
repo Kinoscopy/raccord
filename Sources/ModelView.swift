@@ -19,7 +19,7 @@ struct ModelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Kicker(brief == nil ? "Serveur sur ce Mac" : "Explication IA · facultative")
+                Kicker(brief == nil ? "Serveur sur ce Mac" : "Conseil IA facultatif")
                 Spacer()
                 Text(panel.engine.endpoint).font(.system(size: 11, design: .monospaced)).foregroundStyle(Ink.muted)
             }
@@ -71,7 +71,7 @@ struct ModelView: View {
             if let brief {
                 HStack(spacing: 12) {
                     if panel.activity == nil {
-                        Button(panel.answer == nil ? "Expliquer ce résultat" : "Réessayer") {
+                        Button(panel.answer == nil ? "Expliquer les contrôles" : "Réessayer") {
                             options.advice = false
                             panel.advise(brief)
                         }.buttonStyle(ActionStyle(primary: panel.selected != nil)).disabled(panel.selected == nil)
@@ -80,13 +80,13 @@ struct ModelView: View {
                         options.advice.toggle()
                     }.buttonStyle(.plain).foregroundStyle(Ink.blue)
                 }
-                Text("Seul un constat général est envoyé au modèle, sans noms, chemins, scores ni numéros de piste.")
+                Text("L’IA explique comment vérifier le média. Elle ne reçoit ni noms, ni chemins, ni scores, ni numéros de piste.")
                     .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
             }
             if let work = panel.activity {
                 HStack {
                     ProgressView().controlSize(.small)
-                    Text(work == .listing ? "Recherche des modèles…" : "Explication en cours…")
+                    Text(work == .listing ? "Recherche des modèles…" : "Préparation du conseil…")
                     Spacer()
                     Button("Annuler") { panel.stop() }.buttonStyle(ActionStyle())
                 }
@@ -98,20 +98,20 @@ struct ModelView: View {
             if let brief {
                 if options.advice || panel.answer != nil {
                     Divider()
-                    Kicker(options.advice ? "Demande au modèle" : (still ? "Explication simulée" : "Explication IA · à vérifier"))
+                    Kicker(options.advice ? "Demande au modèle" : (still ? "Contrôle proposé · simulation" : "Contrôle proposé par l’IA"))
                     let text = options.advice ? brief.text : panel.answer
                     if still { response(text) } else { ScrollView { response(text) } }
                 }
             } else {
                 Divider()
-                Text("Dans À départager, ouvre Comparer pour faire expliquer le résultat pour 2 à 24 pistes. Le choix du modèle reste en mémoire pendant la session.")
+                Text("Dans À départager, ouvre Comparer pour 2 à 24 pistes. Clique sur Expliquer les contrôles pour obtenir un conseil. Le modèle reste sélectionné pendant la session.")
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Le serveur choisi peut conserver des journaux ou relayer des demandes. Raccord ne modifie pas ses réglages.")
                     .foregroundStyle(Ink.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if brief != nil {
-                Label("Le choix reste entre tes mains.", systemImage: "hand.raised")
+                Label("L’IA peut se tromper. Le choix te revient.", systemImage: "hand.raised")
                     .foregroundStyle(Ink.mint).fontWeight(.medium)
             }
         }.font(.system(size: 12)).lineSpacing(2).padding(16)
