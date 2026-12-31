@@ -4,6 +4,9 @@
 <p align="center">Mac et Windows · Lecture seule · Interface en français</p>
 <p align="center"><a href="BETA.md">Participer à la bêta</a> · <a href="README.en.md">English</a> · <a href="Documentation/Guide.md">Guide</a> · <a href="Exemples/README.md">Exemples REAPER et Live 12</a> · <a href="CHANGELOG.md">Versions</a></p>
 
+> **Deux fichiers `Ambiance.wav`. Lequel vérifier en premier ?** [Essai guidé et retours sur la bêta 1.3.1](https://github.com/Kinoscopy/raccord/issues/2) · du 31 décembre au 14 janvier 2027.
+> Découvre le comparateur sur une capture ou essaie le projet fictif dans la [version HTML hors ligne](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-Portable.zip), sans installer REAPER ni charger de modèle.
+
 ## Télécharger Raccord 1.3.1
 
 Décompresse l’archive de ton système. Aucun compte, abonnement ou modèle n’est nécessaire pour comparer les médias.

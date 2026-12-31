@@ -2,6 +2,9 @@
 
 Find media after moving a project to a new drive. Read-only, French interface. [Français](README.md)
 
+> **Two files named `Ambiance.wav`. Which one would you check first?** [Try the demo and share feedback](https://github.com/Kinoscopy/raccord/issues/2) · 31 December to 14 January 2027.
+> Review the screenshot or open the [offline HTML version](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-Portable.zip) with the sample project. No DAW or AI model needed.
+
 ## Direct downloads
 
 - **[Mac universal](https://github.com/Kinoscopy/raccord/releases/download/v1.3.1-beta.1/Raccord-1.3.1-beta-Mac-universel.zip)** for macOS 14 or later, Apple Silicon and Intel. Extract and open **Raccord.app**. The app is locally signed without Apple notarization. Launch on Intel remains unverified.
