@@ -1,0 +1,246 @@
+name: Raccord - Lectures Live et REAPER avant cartographie
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lecture-carte-14.yml']
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  lectures:
+    name: Lecture de projets / ${{ matrix.arch }}
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'f5ef3e2df667b69d74b2eac2ef5b5aa30fb56217')
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: X64
+          - os: windows-11-arm
+            arch: ARM64
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.arch }}
+      PYTHONUTF8: '1'
+    steps:
+      - name: Lire les ALS, RPP et RPP-BAK fictifs avec le lecteur public
+        shell: python
+        run: |
+          from pathlib import Path
+          import gzip, json, hashlib, os, re, sys, time, urllib.request, shutil, socket, subprocess
+          from xml.etree import ElementTree as ET
+          from tempfile import TemporaryDirectory
+
+          # Only fictional names. No audio files, no user sessions and no workstation paths.
+          def samples():
+              suite = {}
+              def add(path, *refs, raw=None):
+                  assert path not in suite
+                  if raw is not None:
+                      data = raw
+                  elif path.lower().endswith('.als'):
+                      root = ET.Element('Ableton')
+                      tracks = ET.SubElement(ET.SubElement(root, 'LiveSet'), 'Tracks')
+                      for ref in refs:
+                          track = ET.SubElement(tracks, 'AudioTrack')
+                          f = ET.SubElement(ET.SubElement(track, 'SampleRef'), 'FileRef')
+                          absolute = ref.startswith('/') or re.match(r'^[A-Za-z]:[\\/]', ref)
+                          ET.SubElement(f, 'Path' if absolute else 'RelativePath', Value=ref)
+                      data = gzip.compress(ET.tostring(root, encoding='utf-8', xml_declaration=True), mtime=0)
+                  else:
+                      lines = ['<REAPER_PROJECT 0.1 "7.0" 0']
+                      for ref in refs:
+                          track = ref.replace('\\','/').rsplit('/',1)[-1].rsplit('.',1)[0]
+                          lines.extend(['  <TRACK','    NAME "' + track + '"','    <ITEM',
+                                        '      POSITION 0','      LENGTH 1','      <SOURCE WAVE',
+                                        '        FILE "' + ref + '"','      >','    >','  >'])
+                      data = ('\n'.join(lines+['>'])+'\n').encode()
+                  # Check the literal strings returned by the reader, before any folder comparison.
+                  suite[path] = (data, list(dict.fromkeys(refs)) if raw is None else None)
+
+              s = '/Volumes/Fictif/Albums/Sillage/'
+              t = '/Volumes/Fictif/Albums/Traverse/'
+              add('Projets/Sillage/Aube.als', s+'Mer.wav')
+              add('Projets/Sillage/Nord.rpp', s+'Mer.wav', s+'Pluie.wav')
+              add('Projets/Sillage/Rive.als', s+'Pluie.wav')
+              add('Projets/Traverse/Clair.rpp-bak', t+'Copie de pluie.wav')
+              add('Projets/Traverse/Solo.rpp', t+'Pluie.wav')
+
+              add('Essais/Album/01.als', 'D:/Audio/Été & pluie.wav', 'Samples/Voix.wav')
+              add('Essais/Album/Prises/02.RPP', 'D:\\Audio\\E\u0301té & pluie.wav', '..\\Samples\\Voix.wav')
+              add('Essais/Album/Prises/03.rpp-bak', 'D:/Audio/Été & pluie.wav')
+              add('Essais/Album/04.als', 'E:/Audio/Été & pluie.wav')
+              add('Essais/Album/05.rpp', 'D:/audio/Été & pluie.wav')
+              add('Essais/Album/06.RPP-BAK', 'Solo.flac')
+              add('Essais/Album/07.rpp', '.\\Solo.flac', '.\\Solo.flac')
+              add('Essais/Autre/08.rpp', 'Solo.flac')
+              add('Essais/Autre/09.als', 'Sessions/Voix.wav')
+              add('Essais/Autre/10.rpp', 'Sessions/Voix.wav')
+              add('Essais/Autre/11.als', raw=b'\x1f\x8b\x08')
+              add('Essais/Autre/12.rpp', raw=b'<REAPER_PROJECT\n<TRACK\n')
+              for n in range(100):
+                  ext = ('als','rpp','rpp-bak','als')[n % 4]
+                  add('Lot100/Session%03d.%s' % (n,ext), 'F:/Test/Commun%02d.wav' % (n//10),
+                      'F:/Test/Prise%03d.wav' % n)
+              return suite
+
+          def compact(data):
+              return json.dumps(data, ensure_ascii=True, separators=(',',':'))
+
+          def verify(suite, rows):
+              assert len(rows) == len(suite) == 117
+              assert [r[0] for r in rows] == sorted(suite)
+              for path, refs, uses in rows:
+                  expected = suite[path][1]
+                  assert refs == expected, 'Unexpected reference list in '+path
+                  if expected is None or path.lower().endswith('.als'):
+                      assert uses == []
+                  else:
+                      assert len(uses) == len(expected)
+                      assert all(len(u)==2 and u[0] in expected for u in uses)
+              usage = {path:u for path,refs,u in rows}
+              assert [p[1] for p in usage['Projets/Sillage/Nord.rpp']] == [
+                  'Piste 1 · Mer · 1 utilisation','Piste 2 · Pluie · 1 utilisation']
+              assert usage['Essais/Album/07.rpp'][0][1].endswith('2 utilisations')
+              assert sum(r[1] is None for r in rows) == 2
+              return hashlib.sha256(compact(rows).encode('ascii')).hexdigest()
+
+          def reference(path, digest):
+              url = 'https://raw.githubusercontent.com/Kinoscopy/raccord/f5ef3e2df667b69d74b2eac2ef5b5aa30fb56217/' + path
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(url,timeout=25) as f:
+                          data=f.read()
+                      break
+                  except OSError:
+                      if attempt==2: raise
+                      time.sleep(2)
+              if hashlib.sha256(data).hexdigest()!=digest: raise RuntimeError('Unexpected public test input')
+              return data.decode('utf-8')
+
+          def browser():
+              global root
+              for kind, var, exe, options, prefix in [
+                  ('chrome','CHROMEWEBDRIVER','chromedriver.exe','goog:chromeOptions','goog'),
+                  ('MicrosoftEdge','EDGEWEBDRIVER','msedgedriver.exe','ms:edgeOptions','ms')]:
+                  driver = shutil.which(exe) or str(Path(os.getenv(var,'-')) / exe)
+                  if not Path(driver).is_file(): continue
+                  with socket.socket() as sock:
+                      sock.bind(('127.0.0.1',0))
+                      port=sock.getsockname()[1]
+                  root='http://127.0.0.1:'+str(port)
+                  proc=subprocess.Popen([driver,'--port='+str(port)], stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      for _ in range(60):
+                          try:
+                              if send('/status',timeout=1)['ready']:break
+                          except OSError:time.sleep(.2)
+                      args=['--headless=new','--no-first-run','--disable-background-networking','--window-size=1280,900']
+                      caps={'browserName':kind,options:{'args':args}}
+                      session=send('/session',{'capabilities':{'alwaysMatch':caps}})
+                      print('Browser',kind,session['capabilities']['browserVersion'],flush=True)
+                      return proc,'/session/'+session['sessionId'],prefix
+                  except Exception:
+                      proc.terminate()
+                      print('Driver unavailable:',kind)
+              raise RuntimeError('No matching browser/driver on this runner')
+
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def send(endpoint, data=None, method=None, timeout=60):
+              body=None if data is None else compact(data).encode('ascii')
+              req=urllib.request.Request(root+endpoint,data=body,method=method,headers={'Content-Type':'application/json'})
+              with opener.open(req,timeout=timeout) as response:
+                  return json.load(response)['value']
+
+          def load_files(source):
+              # Use a genuine folder input in a new, empty browser profile.
+              def cdp(method,**params):
+                  return send(sid+'/'+prefix+'/cdp/execute',{'cmd':method,'params':params})
+              node=cdp('DOM.getDocument')['root']['nodeId']
+              entry=cdp('DOM.querySelector',nodeId=node,selector='#folder')['nodeId']
+              cdp('DOM.setFileInputFiles',nodeId=entry,files=[str(source.resolve())])
+              limit=time.monotonic()+15
+              while time.monotonic()<limit:
+                  n=send(sid+'/execute/sync',{'script':'return document.getElementById("folder").files.length','args':[]})
+                  if n==117:return
+                  time.sleep(.15)
+              raise RuntimeError('Directory selection did not supply the expected 117 test files')
+
+          def exercise():
+              assert sys.platform=='win32' and os.environ['RUNNER_ARCH'].upper()==os.environ['TARGET']
+              if not __debug__: raise RuntimeError('Python assertions required')
+              cases=samples()
+              with TemporaryDirectory() as tmp:
+                  base=Path(tmp)
+                  source=base/'RaccordTest'
+                  for path,(data,_) in cases.items():
+                      f=source/path
+                      f.parent.mkdir(exist_ok=True,parents=True)
+                      f.write_bytes(data)
+                  before={p:hashlib.sha256((source/p).read_bytes()).hexdigest() for p in cases}
+                  page=base/'fixture.html'
+                  page.write_text('<!doctype html><meta charset="utf-8"><input type="file" id="folder" multiple webkitdirectory>',encoding='utf-8')
+                  send(sid+'/url',{'url':page.as_uri()})
+                  send(sid+'/timeouts',{'script':60000})
+                  send(sid+'/execute/sync',{'script':reader,'args':[]})
+                  basic=send(sid+'/execute/async',{'script':
+                      "const done=arguments[arguments.length-1]; (async()=>{\n"+baseline+
+                      "\n})().then(data=>done(JSON.parse(data))).catch(()=>done(null));",'args':[]})
+                  assert basic==dict(checks=77,xml=True,gzip=True), 'Public reader regression'
+                  print('READ-XML-GZIP PASS',basic['checks'],flush=True)
+                  load_files(source)
+                  js=read_js+"""
+                  const done=arguments[arguments.length-1];
+                  const files=Array.from(document.getElementById('folder').files);
+                  const inventory=RaccordCore.inventory(files);
+                  const input=files.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'), f]);
+                  readAll(input).then(rows=>done({rows,inventory})).catch(e=>done(null));
+                  """
+                  result=send(sid+'/execute/async',{'script':js,'args':[]})
+                  assert result and result['inventory']==sorted(cases), 'Directory inventory mismatch'
+                  rows=result['rows']
+                  digest=verify(cases,rows)
+                  assert before=={p:hashlib.sha256((source/p).read_bytes()).hexdigest() for p in cases},'Unexpected changes'
+                  assert len(list(f for f in source.rglob('*') if f.is_file()))==117
+                  print('READ-ALL',os.environ['TARGET'],len(rows),sum(len(r[1] or []) for r in rows),digest,flush=True)
+                  summary=['### Lecture Live et REAPER · Windows '+os.environ['TARGET'],
+                           '77 contrôles du lecteur public, puis un dossier de 117 fichiers fictifs. Deux fichiers volontairement invalides.',
+                           '','Lot | Documents | Refus attendus | Références | SHA-256 des lectures',
+                           '--- | ---: | ---: | ---: | ---']
+                  for name in ['Projets','Essais','Lot100']:
+                      part=[r for r in rows if r[0].startswith(name+'/')]
+                      h=hashlib.sha256(compact(part).encode('ascii')).hexdigest()
+                      n=sum(len(r[1] or []) for r in part)
+                      bad=sum(r[1] is None for r in part)
+                      print('READ-LOT',name,len(part),bad,n,h,flush=True)
+                      summary.append(f'{name} | {len(part)} | {bad} | {n} | '+chr(96)+h+chr(96))
+                  summary.extend(['','Fichiers témoins intacts. Comparaison des empreintes à effectuer hors dépôt.',
+                                  'Ce test couvre le lecteur de documents uniquement. Aucun lancement des logiciels audio, de la carte ou de Raccord 1.4.'])
+                  with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as stream:
+                      print('\n'.join(summary),file=stream)
+
+          reader=reference('PC/moteur.js','7eebf2e57eddd386069b484d36473a95a9d9847d8af37094b3c6d3553f122575')
+          baseline=reference('TestsWeb/tests.js','86912a73e71a43517796c3146fc1ec4af3af8db9c6d36ec9b686ca8ffd016e48')
+          read_js=r"""
+          async function readAll(input) {
+            const rows=[];
+            for(const [path,f] of input){
+              try{
+                const data=await RaccordCore.readProject(f);
+                rows.push([path,data.paths,Array.from(data.usage)]);
+              }catch(error){
+                if(!/\/(?:11\.als|12\.rpp)$/.test(path))throw Error('Reader failed on '+path);
+                rows.push([path,null,[]]);
+              }
+            }
+            return rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+          }
+          """
+          proc,sid,prefix=browser()
+          try:
+              exercise()
+          finally:
+              try:send(sid,method='DELETE')
+              finally:proc.terminate()
