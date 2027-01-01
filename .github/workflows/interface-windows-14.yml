@@ -9,7 +9,7 @@ permissions: {}
 jobs:
   interface:
     name: Interface et EXE / ${{ matrix.arch }}
-    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == '0de162278e748e5a558686ed49a13944b07a0fed'
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.event.before == 'c48f365ee205fd3376667bb0158451fa1d8112f4'
     # Only draft readers with push access can obtain these two fixed assets.
     # No checkout, no external actions. Only the download step receives a token.
     permissions:
@@ -229,6 +229,26 @@ jobs:
                   require(error.code==404 and error.headers.get('Cache-Control')=='no-store'
                           and error.headers.get('Referrer-Policy')=='no-referrer','privacy headers')
                   error.close()
+
+          def browser_target(app,port):
+              # Check only the browser launched directly by this test's own EXE on the
+              # disposable Windows VM. Keep its localhost argument in memory, never log it.
+              script=r"""
+          $ErrorActionPreference='Stop'
+          $parent=[int]$args[0]
+          $port=[int]$args[1]
+          $condition="ParentProcessId = $parent AND (Name = 'msedge.exe' OR Name = 'chrome.exe' OR Name = 'firefox.exe')"
+          $local='http://127\.0\.0\.1:'+$port+'/[A-Za-z0-9]{20,60}/'
+          foreach ($child in @(Get-CimInstance -ClassName Win32_Process -Filter $condition -Property CommandLine)) {
+              if ($child.CommandLine -match $local) { [Console]::WriteLine($Matches[0]); return }
+          }
+          """
+              code='& { '+script+' } '+str(app.pid)+' '+str(port)
+              result=subprocess.run(['pwsh','-NoProfile','-NonInteractive','-Command',code],
+                                    capture_output=True,timeout=10)
+              if result.returncode!=0 or app.poll() is not None: return None
+              local=result.stdout.strip().decode('ascii','ignore')
+              return local if re.fullmatch(r'http://127\.0\.0\.1:'+str(port)+r'/[a-zA-Z0-9]{20,60}/',local) else None
 
           def address_bar(port):
               # The disposable runner's newly opened Raccord window. Read only the URL
@@ -488,15 +508,23 @@ jobs:
                       check_root(port)
                       report('EXE started | loopback only | root 404, privacy headers OK')
                       phase='window'
+                      url=None
+                      origin='window'
                       try:
-                          url=address_bar(port)
+                          url=browser_target(app,port)
+                          if url: origin='launch'
                       except (subprocess.TimeoutExpired,OSError):
-                          url=None
+                          pass
+                      if not url:
+                          try:
+                              url=address_bar(port)
+                          except (subprocess.TimeoutExpired,OSError):
+                              pass
                       if url:
                           phase='served page'
                           with opener.open(url,timeout=5) as response:
                               require(response.status==200 and response.read(len(page)+1)==page,'content')
-                          report('LIVE | Raccord window and served UI verified')
+                          report('LIVE | Raccord '+origin+' and served UI verified')
                           goal=url
                       else:
                           # A non-interactive desktop may have no address bar. In that case
@@ -508,6 +536,9 @@ jobs:
                       phase='browser'
                       driver,sid,prefix=browser()
                       send(sid+'/timeouts',{'script':85000,'pageLoad':25000})
+                      # Emulate normal movement for this tab only, leaving Windows unchanged.
+                      send(sid+'/'+prefix+'/cdp/execute',{'cmd':'Emulation.setEmulatedMedia',
+                           'params':{'features':[{'name':'prefers-reduced-motion','value':'no-preference'}]}})
                       send(sid+'/url',{'url':goal})
                       phase='demo'
                       result=run_js(demo)
@@ -537,8 +568,7 @@ jobs:
                           require(test_socket.connect_ex(('127.0.0.1',port))!=0,'port')
                       report('EXIT | '+end+' | port closed')
                       phase='animation'
-                      if not result['reduced']:
-                          require(result['motion'] and result['amber'],'animation')
+                      require(not result['reduced'] and result['motion'] and result['amber'],'animation')
                       # Blue arcs occur randomly. Record observation without requiring a hit.
                   finally:
                       if driver is not None:
