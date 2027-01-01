@@ -10,7 +10,7 @@ permissions:
 jobs:
   interface:
     name: Interface et EXE / ${{ matrix.arch }}
-    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && github.event.before == '2a5fa5a9fe5af81febb5c2750ad877ce6457e001'
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && github.event.before == 'bae1edbda60977ddebff4894da2287b9cfdb0336'
     timeout-minutes: 8
     strategy:
       fail-fast: false
@@ -55,19 +55,25 @@ jobs:
                   with client.open(req,timeout=45) as response:
                       if response.status!=200: raise ValueError('download')
                       return response.read(limit+1)
-              info=json.loads(get('505972025','application/vnd.github+json',200000))
-              if info.get('draft') is not True or info.get('id')!=505972025: raise ValueError('draft')
-              files=[f for f in info['assets'] if f['name']=='Raccord-1.4.0-beta-Windows-'+label+'.zip']
-              if len(files)!=1 or files[0]['size']!=size or files[0]['state']!='uploaded':
-                  raise ValueError('package')
-              data=get('assets/'+str(int(files[0]['id'])),'application/octet-stream',size)
+              # Use the documented read-only asset endpoint for exactly two fixed inputs.
+              asset={'X64':980954017,'ARM64':980954107}[os.environ['TARGET']]
+              data=get('assets/'+str(asset),'application/octet-stream',size)
               if len(data)!=size or hashlib.sha256(data).hexdigest()!=sha: raise ValueError('content')
               with Path('test.zip').open('xb') as f: f.write(data)
               print('INPUT verified draft ZIP',label)
           try:
               download()
           except urllib.error.HTTPError as error:
-              sys.exit('INPUT unavailable HTTP '+str(error.code))
+              reason='unknown'
+              if urllib.parse.urlparse(error.url).hostname=='api.github.com':
+                  try:
+                      message=json.loads(error.read(4096)).get('message','').lower()
+                      for item in ('resource not accessible by integration','not found','rate limit','bad credentials','requires write','must have push access'):
+                          if item in message: reason=item
+                  except Exception: pass
+              else:
+                  reason='asset storage'
+              sys.exit('INPUT unavailable HTTP '+str(error.code)+' '+reason)
           except Exception as error:
               sys.exit('INPUT unavailable '+type(error).__name__)
       - name: Tester le lancement, la démo, les projets Live et REAPER et la fermeture
