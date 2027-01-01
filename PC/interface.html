@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<title>Raccord 1.3.2 β · Liens des médias</title>
+<title>Raccord 1.4.0 β · Liens des médias</title>
 <style>
 :root{color-scheme:dark;--base:#0d131b;--panel:#131c26;--raised:#1b2633;--line:#2a3848;--mint:#69e3c3;--soft:#aabed2;--ink:#eef5fc;--gold:#ffbf69;--blue:#85c3ff;--red:#ff9991;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--base);color:var(--ink)}
 *{box-sizing:border-box}
@@ -137,6 +137,176 @@ dialog h2{font-size:21px}
 @media(max-width:980px){body{grid-template-columns:223px minmax(0,1fr)}aside{padding:22px 15px;gap:18px}.columns{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) 112px;gap:8px}.result{gap:5px}.media{padding:7px 6px}.glyph{display:none}.brand strong{font-size:22px}.brand img{width:37px;height:37px}}
 @media(max-width:780px),(max-height:590px){body{height:auto;min-height:100vh;display:block}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:0;border-bottom:1px solid var(--line);padding:15px 17px;gap:14px}.brand,.sidefoot,#demos{grid-column:1/-1}.demoChoices{grid-template-columns:1fr 1fr}.demoChoices button{font-size:13px}.sidefoot{flex-wrap:wrap}.step{min-width:0;padding:0;border:0;gap:9px}.step h3{font-size:13px}.sidefoot{display:flex;align-items:center;justify-content:space-between}.sidefoot button{padding:7px 11px}.lock{border:0;padding:0}#demoInfo{display:none}main{padding:18px 15px;gap:13px}.table{flex:none;max-height:47vh;min-height:100px}.comparison{grid-template-columns:1fr}.detail{padding:13px}.paths{grid-template-columns:78px minmax(0,1fr)}dialog{padding:17px}.media{min-height:44px}}
 @media(max-width:560px){.head{display:none}.media{grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:9px}.media .where{grid-column:1/-1;grid-row:2}.result{font-size:12px}.brand small{font-size:11.5px}.step button{font-size:12px;padding:8px 3px}.step button svg{display:none}.step-number{width:18px;height:18px}.step h3{font-size:12.5px;gap:6px}.fileInfo{gap:6px}.fileInfo svg{width:17px}.lock{font-size:11.5px}.top .actions{gap:5px;flex-shrink:0}.top .actions button,.toolbar button{padding:9px}.top .actions button span,.toolbar button span{display:none}#filters button{font-size:12px;padding:5px 9px}#filters{gap:6px}.subtitle{font-size:12px}.paths{display:grid;grid-template-columns:1fr;gap:4px}.paths bdi{font-size:12px}.paths span:nth-child(3){margin-top:4px}.table{max-height:45vh}h1{font-size:21px}.sidefoot button{font-size:12px}.note{align-items:flex-start}}
+/* Mode Projet unique. La Bibliothèque possède sa propre façade. */
+#singleRail{display:none}
+body:not(.shelfOpen){
+ --base:#101d1a;--panel:#192925;--raised:#343a36;--ink:#f4ead5;--soft:#c9c7b5;--line:#55584b;
+ --mint:#abebca;--blue:#ace3db;--gold:#ffda90;--red:#ffac91;
+ --phosphor:#c9f3dd;--crt-font:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+ --key:linear-gradient(#55564d,#41443d 24%,#373933 80%,#282a26);
+ --ivory:linear-gradient(#b0946d 0%,#ffecc5 13%,#ecd8b4 80%,#c6a575 100%);
+ --relief:inset 0 1px 0 #ffffe355,inset 0 -2px 3px #100f0a66,0 2px 2px #090a08ad;
+ --glass:linear-gradient(155deg,#b9ffe509 20%,transparent 55%),repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 3px),linear-gradient(100deg,#132e26,#12231f);
+ --rail:clamp(10px,1.3vw,21px);
+ grid-template-rows:minmax(0,1fr) auto;position:relative;
+ padding:8px calc(var(--rail) + 3px);border:2px solid #1f1913;border-radius:13px;
+ background:
+ radial-gradient(ellipse at 42% 0%,#e0d1a41e,transparent 68%),
+ repeating-radial-gradient(ellipse at 25% 60%,#02050518 0 1px,transparent 1px 3px) 0 0/7px 5px,
+ repeating-linear-gradient(125deg,#d2b98808 0 1px,transparent 1px 4px),#252d2b;
+ color:var(--ink);box-shadow:inset 0 2px 3px #b6a78b8c,inset 0 -4px 5px #0b0e0e;
+ scrollbar-color:#80785d #19201d;
+}
+body:not(.shelfOpen)::before,body:not(.shelfOpen)::after{
+ content:"";position:absolute;inset:1px auto 1px 0;width:var(--rail);border-radius:11px 4px 4px 11px;
+ background:repeating-linear-gradient(89deg,transparent 0 2px,#ffbb6c21 2px 3px,#240d0540 3px 4px),
+ linear-gradient(90deg,#42200e,#ac6836 24%,#824a27 62%,#542d17);
+ box-shadow:inset 0 2px 2px #f7d6a373,inset 0 -3px 3px #230e07,2px 0 3px #0c0b09;pointer-events:none;
+}
+body:not(.shelfOpen)::after{left:auto;right:0;transform:scaleX(-1)}
+body:not(.shelfOpen) :is(aside,main){min-height:0;padding:16px clamp(14px,1.6vw,27px);gap:13px}
+body:not(.shelfOpen) aside{background:none;border-right:1px solid #121815;box-shadow:1px 0 0 #8e937a40}
+body:not(.shelfOpen) .brand{gap:10px}
+body:not(.shelfOpen) .brand strong{
+ display:block;color:#ffedc5;font:bold italic clamp(30px,2.7vw,39px)/1 Georgia,"Times New Roman",serif;
+ letter-spacing:-1.6px;text-shadow:0 1px 0 #987f5b,0 3px 4px #000;
+}
+body:not(.shelfOpen) .brand img{filter:sepia(.75) saturate(1.15);border-radius:12px}
+body:not(.shelfOpen) .brand small{font-size:11.5px;line-height:1.35;margin-top:3px}
+body:not(.shelfOpen) h1{font-size:clamp(20px,2.25vw,28px);text-shadow:0 2px 2px #080907;color:#fff0d4}
+body:not(.shelfOpen) .top>div:first-child{order:-1;min-width:0}
+body:not(.shelfOpen) .top::before{
+ content:"";height:24px;flex:1;max-width:170px;margin:0 14px;transform:skewX(-11deg);
+ background:repeating-linear-gradient(90deg,#101412 0 4px,#141713 4px 5px,#96907e4a 5px 6px,transparent 6px 11px);
+}
+body:not(.shelfOpen) .actions{flex-shrink:0}
+body:not(.shelfOpen) .step{gap:8px;padding:1px 0 12px;border-color:#575b4b}
+body:not(.shelfOpen) .step-number{background:var(--ivory);color:#322617;border:1px solid #17170e;box-shadow:0 1px 2px #000}
+body:not(.shelfOpen) .step-number.pending{background:var(--key);color:var(--soft)}
+body:not(.shelfOpen) #demoInfo{background:#211f19b8;border:1px solid #695838;border-radius:6px;padding:10px 12px;gap:4px}
+body:not(.shelfOpen) .sidefoot{gap:11px}
+body:not(.shelfOpen) :is(button:not(.media),select){
+ border-radius:6px;border-color:#0e100f;background:var(--key);box-shadow:var(--relief);
+ color:#f3e8d1;text-shadow:0 1px 1px #111;
+}
+body:not(.shelfOpen) :is(button:not(.media),select):hover:enabled{filter:brightness(1.12)}
+body:not(.shelfOpen) button:not(.media):active:enabled{transform:translateY(1px);box-shadow:inset 0 2px 3px #10121054}
+body:not(.shelfOpen) :is(button.primary,#openLibrary,#demoAbleton[aria-pressed=true],#demoReaper[aria-pressed=true]){
+ background:var(--ivory);color:#352919;text-shadow:0 1px 1px #fff4d494;font-weight:700;
+}
+body:not(.shelfOpen) #openLibrary:hover:enabled{background:var(--ivory)}
+body:not(.shelfOpen) #openLibrary small{color:#584425;font-size:11.5px;font-weight:500;line-height:1.2}
+body:not(.shelfOpen) #openLibrary svg{color:#583816}
+body:not(.shelfOpen) #demo{background:none;border:0;box-shadow:none;color:var(--soft)}
+body:not(.shelfOpen) #demo:hover{color:var(--gold)}
+body:not(.shelfOpen) .demoChoices{border-radius:8px;background:#0d0e0c;gap:4px;border-color:#100f0c;box-shadow:0 1px 1px #ded2a75c}
+body:not(.shelfOpen) .demoChoices button{gap:5px}
+body:not(.shelfOpen) .demoChoices button::before{
+ content:"";width:8px;height:8px;flex:none;border-radius:50%;border:1px solid #15110d;background:radial-gradient(circle at 40% 30%,#877156,#271b13 70%);
+ box-shadow:0 1px 0 #fff8cc4a;
+}
+body:not(.shelfOpen) .demoChoices button[aria-pressed=true]::before{
+ background:radial-gradient(circle at 38% 30%,#fffcc2,#ffab16 38%,#e45500 65%,#67270e);
+ border-color:#783609;box-shadow:0 0 5px #fa7e11;
+}
+body:not(.shelfOpen) .field,body:not(.shelfOpen) #filterPath{
+ background:#101f1b;color:var(--mint);border:1px solid #131310;border-radius:6px;
+ box-shadow:inset 0 2px 5px #000a,0 1px 1px #f4edb84a;
+}
+body:not(.shelfOpen) .field input,body:not(.shelfOpen) #filterPath{color:var(--phosphor)}
+body:not(.shelfOpen) input::placeholder{color:#a6c2b5}
+body:not(.shelfOpen) #filters button{background:var(--key);color:#f3ead4;border-radius:5px;padding:6px 10px}
+body:not(.shelfOpen) #filters button[aria-pressed=true]{color:#ffdc91;background:#17241e;border-color:#b6945c;box-shadow:inset 0 2px 4px #050907}
+body:not(.shelfOpen) .table,body:not(.shelfOpen) .detail,body:not(.shelfOpen) .ai,body:not(.shelfOpen) #priority{
+ background:var(--glass);color:var(--phosphor);border-radius:13px;border:6px solid #101410;
+ box-shadow:inset 0 2px 9px #000a,inset 0 0 2px 1px #8fbb976e,0 1px 1px #dfd6a859,0 -1px 2px #131412;
+}
+body:not(.shelfOpen) .table{padding:0 10px 5px;scrollbar-color:#506d5f #14241e;min-height:112px}
+body:not(.shelfOpen) .head{padding:12px;background:#142b25;border-bottom:1px solid #456654;color:#a8d6bf}
+body:not(.shelfOpen) .media{font:600 13.5px/1.35 var(--crt-font);border-radius:3px;color:var(--phosphor);background:none;min-height:44px}
+body:not(.shelfOpen) .media:hover:enabled{background:#1b3d33}
+body:not(.shelfOpen) .media[aria-pressed=true]{background:#204336;border-color:#5a9a7f;color:#e4ffeb;text-shadow:0 0 8px #6fffad4d}
+body:not(.shelfOpen) .media .where,body:not(.shelfOpen) .detail .paths,body:not(.shelfOpen) .ai .small{color:#add0bc}
+body:not(.shelfOpen) .result{font:600 12.6px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body:not(.shelfOpen) .glyph{background:none;color:#a3d8b8;padding:1px}
+body:not(.shelfOpen) .detail{padding:12px 15px;gap:7px;border-width:4px;border-radius:10px}
+body:not(.shelfOpen) .paths bdi:not(.check,.picked){color:#daf2dd}
+body:not(.shelfOpen) #status:not(.error){background:#152c24;border-left:3px solid var(--gold);color:var(--gold)}
+body:not(.shelfOpen) dialog{background:linear-gradient(135deg,#303934,#242b28);border:2px solid #847352;border-radius:13px;padding:20px;box-shadow:0 22px 86px #000c,inset 0 1px 1px #fff8ca3b}
+body:not(.shelfOpen) dialog::backdrop{background:#090c09bf}
+body:not(.shelfOpen) dialog .tag{color:var(--mint)}
+body:not(.shelfOpen) .dhead{margin-bottom:13px;padding-bottom:12px}
+body:not(.shelfOpen) #priority{border-width:3px;padding:9px 12px}
+body:not(.shelfOpen) #priority.uncertain{background:linear-gradient(#332b1c,#261e17);color:#ffeac5}
+body:not(.shelfOpen) .priorityWarning{border-color:#68836b88}
+body:not(.shelfOpen) #options .candidate[aria-pressed=true]{border-color:#cda364;background:var(--ivory);color:#312614;text-shadow:none}
+body:not(.shelfOpen) #options .candidate[aria-pressed=true] b{color:#423218}
+body:not(.shelfOpen) #options .priority:not([aria-pressed=true]){border-color:#80a790}
+body:not(.shelfOpen) .candidate .mark{color:#acffca;background:#112c21;text-shadow:none}
+body:not(.shelfOpen) #aiStatus.reply{border-color:#81ae8c;color:#e3fce9}
+body:not(.shelfOpen) .ai{border-width:4px;padding:12px;gap:10px}
+body:not(.shelfOpen) select option{background:#202824;color:var(--ink)}
+body:not(.shelfOpen) #singleRail{
+ display:grid;grid-column:1/-1;align-items:center;gap:18px;grid-template-columns:1fr minmax(0,285px) 1fr;
+ margin:0 clamp(14px,2vw,26px);padding:10px 0 6px;border-top:1px solid #151813;
+ box-shadow:inset 0 1px 0 #78765f66;
+}
+body:not(.shelfOpen) #singleRail .lock{border:0;padding:0;color:#e9dfc6;letter-spacing:.3px}
+body:not(.shelfOpen) #singleRail .lock svg{color:var(--mint)}
+body:not(.shelfOpen) #singleRail .note{max-width:410px;font-size:12px;line-height:1.45;justify-self:end}
+body:not(.shelfOpen) :is(#projectDock,#dialogDock){width:min(285px,100%);margin:0 auto}
+body:not(.shelfOpen) #projectDock{aspect-ratio:3.9/1}
+body:not(.shelfOpen) #dialogDock:not(:empty){margin-top:15px}
+body:not(.shelfOpen) #singleTube{pointer-events:none;filter:drop-shadow(0 3px 4px #060706cc)}
+body:not(.shelfOpen) #singleTube>svg{width:100%;height:100%;stroke:none}
+@media(min-height:530px){
+ body:not(.shelfOpen) #compareDialog[open]{display:flex;flex-direction:column}
+ body:not(.shelfOpen) #compareDialog .comparison{min-height:0;overflow:auto;padding:3px}
+ body:not(.shelfOpen) #compareDialog :is(.dhead,#dialogDock){flex:none}
+}
+@media(min-width:781px) and (min-height:591px){
+ body:not(.shelfOpen) main{overflow:auto}
+ body:not(.shelfOpen) aside{min-height:0;gap:clamp(9px,calc(4.5vh - 21px),20px)}
+}
+@media(min-width:781px) and (max-height:765px){
+ body:not(.shelfOpen) :is(aside,main){padding-top:10px;padding-bottom:10px;gap:9px}
+ body:not(.shelfOpen) .step{gap:6px;padding-bottom:9px}
+ body:not(.shelfOpen) #demoInfo{padding:8px 10px}
+ body:not(.shelfOpen) .detail{padding:10px 13px}
+ body:not(.shelfOpen) .top::before{display:none}
+}
+@media(max-width:980px){
+ body:not(.shelfOpen) :is(aside,main){padding-inline:12px}
+ body:not(.shelfOpen) .top::before{display:none}
+ body:not(.shelfOpen) #filters{gap:6px}
+ body:not(.shelfOpen) #filters button{font-size:12px;padding:6px 8px}
+ body:not(.shelfOpen) #singleRail .note svg{display:none}
+}
+@media(max-width:780px),(max-height:590px){
+ body:not(.shelfOpen){--rail:7px}
+ body:not(.shelfOpen) aside{border-right:none;box-shadow:none;gap:12px}
+ body:not(.shelfOpen) #openLibrary{grid-column:1/-1}
+ body:not(.shelfOpen) main{height:auto}
+ body:not(.shelfOpen) .step{padding:0}
+ body:not(.shelfOpen) #singleRail{grid-template-columns:1fr;gap:10px;justify-items:center}
+ body:not(.shelfOpen) #projectDock{grid-row:1}
+ body:not(.shelfOpen) #singleRail .note{text-align:center;justify-self:center}
+ body:not(.shelfOpen) .detail{padding:10px}
+}
+@media(max-width:560px){
+ body:not(.shelfOpen) :is(aside,main){padding-inline:10px}
+ body:not(.shelfOpen) h1{font-size:19px}
+ body:not(.shelfOpen) #filters button{padding:6px 8px}
+ body:not(.shelfOpen) .table{padding-inline:4px}
+ body:not(.shelfOpen) .media{font-size:12.8px}
+ body:not(.shelfOpen) dialog{padding:14px}
+ body:not(.shelfOpen) .demoChoices button{font-size:12px}
+ body:not(.shelfOpen) .fileInfo{gap:4px}
+}
+@media(max-width:355px){
+ body:not(.shelfOpen) aside{grid-template-columns:1fr}
+ body:not(.shelfOpen) .top{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -156,7 +326,8 @@ dialog h2{font-size:21px}
 <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
 </svg>
 <aside aria-label="Fichiers à comparer">
-<div class="flex brand"><img src="__RACCORD_ICON__" width="45" height="45" alt=""><div><strong>Raccord</strong><small>Repérage de médias · 1.3.2 β</small></div></div>
+<div class="flex brand"><img src="__RACCORD_ICON__" width="45" height="45" alt=""><div><strong>Raccord</strong><small>Repérage de médias · 1.4.0 β</small></div></div>
+<button id="openLibrary"><svg aria-hidden="true"><use href="#i-bars"/></svg><span>Bibliothèque<small>Projets, doublons et sauvegarde</small></span></button>
 <section id="demos" aria-labelledby="demosTitle">
 <div class="flex spread"><h3 class="tag" id="demosTitle">Démos</h3>
 <button id="demo" aria-label="Rejouer la démo"><svg aria-hidden="true"><use href="#i-replay"/></svg><span id="demoText">Rejouer</span></button></div>
@@ -181,7 +352,6 @@ dialog h2{font-size:21px}
 <div class="sidefoot">
 <div id="demoInfo"><h3><svg aria-hidden="true"><use href="#i-wave"/></svg>Démonstration</h3><p>Ouvre « Comparer » pour voir quelle prise vérifier en premier et pourquoi.</p></div>
 <button id="quit" hidden>Quitter</button>
-<div class="flex lock mint"><svg aria-hidden="true"><use href="#i-lock"/></svg>Local · Lecture seule</div>
 </div>
 </aside>
 <main>
@@ -206,8 +376,14 @@ dialog h2{font-size:21px}
 <div class="paths"><span>Origine</span><bdi id="origin"></bdi><span>Destination</span><bdi id="dest"></bdi></div>
 <div class="flex wrap"><button class="primary" id="compare">Comparer</button><button id="undo">Retirer ce choix</button></div>
 </section>
-<p class="flex note"><svg aria-hidden="true"><use href="#i-info"/></svg>Vérifie chaque prise dans ton logiciel. Les choix restent en mémoire et ne modifient pas le projet.</p>
 </main>
+<footer id="singleRail">
+<div class="flex lock mint"><svg aria-hidden="true"><use href="#i-lock"/></svg>Local · Lecture seule</div>
+<div id="projectDock">
+<div id="singleTube" style="position:relative;width:100%;aspect-ratio:3.9/1" aria-hidden="true"></div>
+</div>
+<p class="flex note"><svg aria-hidden="true"><use href="#i-info"/></svg>Vérifie chaque prise dans ton logiciel. Les choix restent en mémoire et ne modifient pas le projet.</p>
+</footer>
 <dialog id="compareDialog" aria-labelledby="comparisonTitle">
 <header class="dhead flex spread"><h2 id="comparisonTitle">Comparer les emplacements</h2><button aria-label="Fermer" data-close><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
 <div class="comparison">
@@ -244,7 +420,9 @@ dialog h2{font-size:21px}
 <p class="tag" id="answerLabel" hidden>Suggestion du modèle · à vérifier</p>
 <p class="soft" id="aiStatus" role="status"></p>
 <p class="small">La suggestion peut contenir des erreurs. Elle ne modifie ni la priorité ni ta sélection.</p>
-</div></div></dialog>
+</div></div>
+<div id="dialogDock" aria-hidden="true"></div>
+</dialog>
 <dialog id="bilan" aria-labelledby="reportTitle">
 <header class="dhead flex spread"><h2 id="reportTitle">Bilan de la recherche</h2><button aria-label="Fermer" data-close><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
 <div id="summary"></div>
@@ -273,6 +451,34 @@ dialog h2{font-size:21px}
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id);
+// Le même voyant accompagne les traitements du projet et de la boîte de comparaison.
+// Les appels peuvent se chevaucher, par exemple si une lecture se termine après Effacer.
+let valve=null,valveJobs=0,endAdvice=null;
+function prepareValve(){
+ if(!valve&&!document.body.classList.contains('shelfOpen')&&$('singleTube')){
+  try{valve=globalThis.RaccordValve?.mount($('singleTube'))}catch{/* Dessin facultatif. */}
+ }
+ return valve;
+}
+document.addEventListener('DOMContentLoaded',prepareValve,{once:true});
+if(typeof MutationObserver!=='undefined'){
+ new MutationObserver(prepareValve).observe(document.body,{attributes:true,attributeFilter:['class']});
+}
+function beginWork(){
+ const lamp=prepareValve();
+ if(!lamp)return ()=>{};
+ let ended=false;
+ if(valveJobs++===0){try{lamp.start()}catch{/* Indépendant de la lecture du projet. */}}
+ return ()=>{
+  if(ended)return;
+  ended=true;
+  if(--valveJobs===0){try{lamp.end()}catch{/* Dessin facultatif. */}}
+ };
+}
+function dockTube(id){
+ const tube=$('singleTube');
+ if(tube&&tube.parentNode!==$(id))$(id).append(tube);
+}
 const text=(id,value)=>{$(id).textContent=value};
 const make=(tag,cls,value)=>{const item=document.createElement(tag);if(cls)item.className=cls;if(value!=null)item.textContent=value;return item};
 const icon=name=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS(svg.namespaceURI,'use');u.setAttribute('href','#i-'+name);svg.setAttribute('aria-hidden','true');svg.append(u);return svg};
@@ -292,6 +498,7 @@ const message=(err,fallback)=>err instanceof Error&&err.message&&!(err instanceo
 const counts=()=>{const c={all:rows.length,unique:0,check:0,missing:0,picked:0};for(const r of rows)c[state(r)]++;return c};
 let priority=null;
 function resetAdvice(){
+ endAdvice?.();endAdvice=null;
  request++;busy=false;text('aiStatus','');$('refresh').disabled=false;
  $('answerLabel').hidden=true;$('aiStatus').classList.remove('reply');
 }
@@ -387,9 +594,13 @@ function showCurrent(){
  text('compare',n>1?'Comparer ('+n+')':'Vérifier le fichier');
 }
 $('search').oninput=()=>{updateList();$('table').scrollTop=0};
-$('demoAbleton').onclick=()=>showDemo();
-$('demoReaper').onclick=()=>showDemo('reaper');
-$('demo').onclick=()=>showDemo(demo||'ableton');
+function replay(kind){
+ const end=beginWork();
+ try{showDemo(kind)}finally{end()}
+}
+$('demoAbleton').onclick=()=>replay();
+$('demoReaper').onclick=()=>replay('reaper');
+$('demo').onclick=()=>replay(demo||'ableton');
 $('reset').onclick=fullReset;
 $('showHelp').onclick=()=>$('help').showModal();
 for(const close of document.querySelectorAll('[data-close]'))close.onclick=()=>close.closest('dialog').close();
@@ -397,6 +608,7 @@ $('chooseSource').onclick=()=>$('source').click();
 $('chooseFolder').onclick=()=>$('folder').click();
 $('source').onchange=async()=>{
  const file=$('source').files[0];$('source').value='';if(!file)return;
+ const end=beginWork();
  const token=++reading;status('Lecture du fichier…');$('chooseSource').disabled=$('chooseFolder').disabled=true;
  try{
   const loaded=await RaccordCore.readProject(file);if(token!==reading)return;
@@ -405,18 +617,20 @@ $('source').onchange=async()=>{
   fullReset();refs=loaded.paths;usage=loaded.usage;sourceName=file.name;render(true);
   status('Sélectionne le dossier à examiner. Même si la fenêtre parle d’envoi, les médias restent sur cet ordinateur.');
  }catch(err){if(token===reading)status(message(err,'Impossible de lire ce projet. Vérifie le format et les droits de lecture.'),true)}
- finally{if(token===reading){$('chooseSource').disabled=false;$('chooseFolder').disabled=demo||!refs.length}}
+ finally{end();if(token===reading){$('chooseSource').disabled=false;$('chooseFolder').disabled=demo||!refs.length}}
 };
 $('folder').onchange=()=>{
+ let end;
  try{
   const list=$('folder').files;if(!list.length||!refs.length||demo)return;
+  end=beginWork();
   const root=list[0].webkitRelativePath.split('/')[0]||'Dossier sélectionné';
   const all=RaccordCore.inventory(list);if(!all.length)throw Error('Ce dossier ne contient aucun fichier utilisable.');
   const result=RaccordCore.match(refs,all);
   if(picks.size&&!confirm('Changer de dossier et oublier les choix en mémoire ?'))return;
   clearResults();folderName=root;files=all;rows=result;render(true);
  }catch(err){status(message(err,'Impossible de comparer ce dossier. Essaie un sous-dossier.'),true)}
- finally{$('folder').value=''}
+ finally{end?.();$('folder').value=''}
 };
 function renderPriority(row){
  // Les pistes masquées par le filtre continuent de participer au calcul.
@@ -478,15 +692,17 @@ function openCompare(onlyModel=false){
  if(!onlyModel){
   text('refPath',selected.original);text('compareUsage',usage.get(selected.original)||'');
   candidate=picks.get(selected.id)||null;
-  renderPriority(selected);renderCandidates();
+  const end=beginWork();
+  try{renderPriority(selected);renderCandidates()}finally{end()}
   const hint=active&&!explain?' Les suggestions de l’IA sont disponibles pour 2 à 24 fichiers.':'';
   text('compareHint','Vérifie la prise dans ton logiciel avant de la retenir.'+hint);
  }
  updateAsk();
  $('compareDialog').showModal();
+ dockTube('dialogDock');
 }
 $('compareDialog').onclose=()=>{
- if(!$('compareDialog').open){resetAdvice();resetComparison()}
+ if(!$('compareDialog').open){dockTube('projectDock');resetAdvice();resetComparison()}
 };
 $('compare').onclick=()=>openCompare();
 $('filterPath').oninput=renderCandidates;
@@ -530,17 +746,19 @@ if(active){
  $('model').onchange=()=>{resetAdvice();updateAsk()};
  $('refresh').onclick=async()=>{
   resetAdvice();const token=request;clearModels();busy=true;updateAsk();text('aiStatus','Recherche des modèles locaux…');
+  const end=beginWork();endAdvice=end;
   try{
    const list=await window.RaccordLocal.models($('provider').value);if(token!==request)return;
    for(const name of list)if(typeof name==='string'&&name)$('model').append(new Option(name,name));
    text('aiStatus',$('model').options.length>1?'Choisis un modèle dans la liste.':'Aucun modèle local détecté. Vérifie le moteur sélectionné.');
   }catch{if(token===request)text('aiStatus','Impossible de lister les modèles. Vérifie le serveur local et son port.')}
-  finally{if(token===request){busy=false;updateAsk()}}
+  finally{end();if(token===request){endAdvice=null;busy=false;updateAsk()}}
  };
  $('ask').onclick=async()=>{
   if(!$('compareDialog').open||$('tracks').hidden||!canAsk()||!$('model').value||busy)return;
   resetAdvice();
   const token=request,row=selected;busy=true;updateAsk();text('aiStatus','Préparation des contrôles suggérés…');
+  const end=beginWork();endAdvice=end;
   try{
    const reply=await window.RaccordLocal.advise($('provider').value,$('model').value,row,row.candidates.map(p=>occupied(row,p)));
    if(token!==request||row!==selected||!$('compareDialog').open)return;
@@ -554,7 +772,7 @@ if(active){
    const discarded='Explication écartée. La priorité calculée par Raccord reste inchangée.';
    if(token===request)text('aiStatus',err?.message===discarded?'Suggestion écartée. L’avertissement de Raccord reste visible.':'Suggestion indisponible. L’avertissement de Raccord reste visible.');
   }
-  finally{if(token===request){busy=false;updateAsk()}}
+  finally{end();if(token===request){endAdvice=null;busy=false;updateAsk()}}
  };
  $('quit').onclick=async()=>{
   if(picks.size&&!confirm('Quitter Raccord et oublier les choix en mémoire ?'))return;
@@ -568,4 +786,3 @@ showDemo();
 </script>
 </body>
 </html>
-

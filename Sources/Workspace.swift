@@ -15,6 +15,8 @@ private final class Access: @unchecked Sendable {
 
 @MainActor
 final class Workspace: ObservableObject {
+    @Published var libraryVisible = true
+    @Published var libraryUnavailable = false
     @Published private(set) var demo = true
     @Published private(set) var project = Example.source
     @Published private(set) var location = Example.folder

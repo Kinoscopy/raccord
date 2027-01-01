@@ -1,5 +1,9 @@
 # Priorité, avertissement et contrôle du média
 
+**Raccord 1.4.0 · Bêta publique 1 · Compilation 13 · 1er janvier 2027**
+
+Les conseils affinés dans la 1.3.3 restent facultatifs en mode **Projet unique** dans l’application Mac et sous Windows. La [Bibliothèque](Guide.md#bibliotheque) et le HTML portable fonctionnent sans IA.
+
 La comparaison utilise les fichiers de même nom, casse et extension comprises. Raccord compte jusqu’à 32 dossiers consécutifs de même nom en remontant depuis le parent. La liste montre aussi les fichiers déjà retenus pour une autre référence. Le calcul les exclut. La priorité s’affiche seulement en présence d’un maximum positif unique. Tu dois confirmer chaque choix.
 
 ## Ce que Raccord affiche sans IA
@@ -34,22 +38,34 @@ La réponse s’affiche en texte simple. Le filtre écarte notamment les numéro
 
 ## Ce que le modèle peut expliquer
 
-Raccord demande une phrase de 30 mots au maximum commençant par « Comparer » ou « Écouter ». Elle doit décrire un geste dans le logiciel et ce qu’il permet de repérer. Voici un exemple fictif.
+Depuis la 1.3.3, Raccord demande une seule phrase en français de **20 mots maximum**, sans titre ni guillemets. Elle commence par « Comparer » ou « Écouter ». Le modèle doit décrire un geste, puis écrire « pour repérer » et nommer un seul défaut observable. La consigne associe la durée à une coupure, la forme d’onde à un décalage et l’écoute à un bruit.
 
-> Écouter le même passage de chaque prise dans le logiciel pour repérer une différence de voix ou de bruit de fond.
+> Comparer les formes d’onde des fichiers sélectionnés pour repérer un décalage.
 
-Le modèle n’accède à aucun extrait et n’effectue aucune écoute. Les 30 mots sont une consigne de rédaction. Le filtre limite séparément la longueur à 600 caractères.
+Cet exemple est fictif. Le modèle n’accède à aucun extrait et n’effectue aucune écoute. La limite de 20 mots est une consigne de rédaction. Le filtre contrôle séparément la longueur de la réponse, limitée à 600 caractères.
+
+## Précaution, description ou ordre de choisir
+
+Le filtre introduit en 1.3.3 examine la phrase entière. Il reconnaît certaines formulations précises. Voici trois cas fictifs tirés des [exemples du filtre](../PC/explications.json).
+
+| Formulation | Interprétation et comportement attendu |
+| --- | --- |
+| Comparer les durées pour repérer une coupure, sans choisir de prise. | La fin de la phrase rappelle une précaution. Le conseil peut s’afficher. |
+| Comparer les durées des prises sélectionnées pour repérer une coupure. | Le texte décrit une sélection existante. Le conseil peut s’afficher. |
+| Comparer les durées des prises sélectionnées pour repérer une coupure, puis garder la plus nette. | La suite impose un choix. Le filtre doit écarter toute la réponse. |
+
+Ces règles ne couvrent pas toutes les formulations du français. Elles peuvent masquer un conseil utile ou laisser passer une erreur. [Protocole de comparaison des filtres et des consignes](Verification.md)
 
 Une phrase entière comme « Vérifiez la durée. » ou « Écoutez un extrait. » peut être affichée. L’exception ne s’applique qu’à une liste limitée de contrôles, pour la seule règle des impératifs. Les autres règles sont systématiquement vérifiées. Par exemple, la consigne « Vérifiez la durée et gardez celle du haut. » reste bloquée. Raccord ne sélectionne aucun fichier en fonction du texte produit.
 
-## Ponctuation des conseils
+## Ponctuation des conseils depuis la 1.3.1
 
-La compilation 8 conserve la consigne, les avertissements et les règles de priorité de la compilation 7. Le filtre peut admettre un deux-points qui introduit une explication, comme dans ce conseil fictif.
+En 1.3.1, la compilation 8 a conservé la consigne, les avertissements et les règles de priorité de la compilation 7. Elle a introduit la prise en charge de certains deux-points explicatifs. Voici un cas fictif.
 
-> Comparer les durées : un écart peut signaler une coupe.
+> `Comparer les durées : un écart peut signaler une coupe.`
 
 Pour vérifier une phrase de ce type, Raccord travaille sur une copie. Il y traite le trait d’union (U+2010) et le trait d’union insécable (U+2011) comme le signe `-`. Si une seule paire de guillemets droits (`"`, U+0022) entoure toute la phrase, il examine le texte à l’intérieur. Une réponse admise conserve ces signes à l’affichage.
 
-La vérification porte sur l’ensemble de la réponse, y compris le texte qui suit le deux-points. Les règles sur les chemins, les liens et les choix imposés restent actives. Une instruction comme « Comparer les durées : gardez la première piste. » doit être écartée.
+La vérification porte sur l’ensemble de la réponse, y compris le texte qui suit le deux-points. Les règles sur les chemins, les liens et les choix imposés restent actives. Une instruction comme `Comparer les durées : gardez la première piste.` doit être écartée.
 
-Les quatre exceptions expérimentales pour les formulations négatives restent exclues. Le filtre peut encore masquer un conseil utile ou laisser passer une erreur. La comparaison et l’écoute dans le logiciel de montage restent indispensables.
+Les quatre exceptions expérimentales sur les négations étudiées à l’époque étaient exclues de la compilation 8. Vérifie toujours le contenu des médias dans ton logiciel avant de choisir.

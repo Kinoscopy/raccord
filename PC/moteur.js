@@ -1,4 +1,4 @@
-/* Raccord 1.3.2 — lecteur local. Le contenu des médias n’est jamais demandé. */
+/* Raccord 1.4.0 — lecteur local. Analyse des chemins. Les lectures de contenu de la bibliothèque sont séparées. */
 (() => {
   'use strict';
   const MiB = 1024 * 1024;

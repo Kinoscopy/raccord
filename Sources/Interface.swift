@@ -2,16 +2,20 @@ import SwiftUI
 import AppKit
 
 enum Ink {
-    static let base = Color(red: 0.051, green: 0.075, blue: 0.107)
-    static let side = Color(red: 0.071, green: 0.102, blue: 0.14)
-    static let raised = Color(red: 0.105, green: 0.14, blue: 0.184)
-    static let line = Color.white.opacity(0.10)
-    static let text = Color(red: 0.93, green: 0.95, blue: 0.98)
-    static let muted = Color(red: 0.63, green: 0.70, blue: 0.78)
-    static let mint = Color(red: 0.40, green: 0.89, blue: 0.76)
-    static let amber = Color(red: 1.0, green: 0.74, blue: 0.42)
-    static let coral = Color(red: 1.0, green: 0.57, blue: 0.55)
-    static let blue = Color(red: 0.52, green: 0.75, blue: 1.0)
+    private static func rgb(_ value: UInt32) -> Color {
+        Color(.sRGB, red: Double(value >> 16) / 255,
+              green: Double((value >> 8) & 255) / 255, blue: Double(value & 255) / 255)
+    }
+    static let base = rgb(0x121c1a)
+    static let side = rgb(0x1b2825)
+    static let raised = rgb(0x2d3b37)
+    static let text = rgb(0xf8eaca)
+    static let line = text.opacity(0.13)
+    static let muted = rgb(0xbabfb3)
+    static let mint = rgb(0xb8efd5)
+    static let amber = rgb(0xffb965)
+    static let coral = rgb(0xff9a87)
+    static let blue = rgb(0x9ed6df)
 }
 
 extension LinkRow.State {
@@ -40,7 +44,7 @@ struct ActionStyle: ButtonStyle {
         configuration.label.font(.system(size: 12, weight: .semibold))
             .foregroundStyle(primary ? Ink.base : Ink.text)
             .padding(.horizontal, 12).frame(height: 32)
-            .background(primary ? Ink.mint : Ink.raised, in: RoundedRectangle(cornerRadius: 8))
+            .background(primary ? Ink.amber : Ink.raised, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(primary ? .clear : Ink.line))
             .contentShape(Rectangle()).opacity(!enabled ? 0.40 : configuration.isPressed ? 0.73 : 1)
     }
@@ -52,6 +56,28 @@ struct Kicker: View {
     var body: some View {
         Text(title.uppercased()).font(.system(size: 10, weight: .bold)).tracking(1.15)
             .foregroundStyle(Ink.muted)
+    }
+}
+
+// LaunchServices reçoit uniquement l’URL de la page intégrée, jamais les
+// documents, dossiers ou choix de la session native.
+extension Workspace {
+    func openLibraryInBrowser() {
+        let problem = "Impossible d’ouvrir la bibliothèque. Ouvre la page HTML portable de Raccord dans un navigateur récent et choisis Bibliothèque."
+        let desktop = NSWorkspace.shared
+        // Le schéma sert à identifier le navigateur par défaut, sans navigation.
+        guard let page = Bundle.main.url(forResource: "Bibliotheque", withExtension: "html"),
+              page.isFileURL,
+              let scheme = URL(string: "https:"),
+              let browser = desktop.urlForApplication(toOpen: scheme) else {
+            failure = problem
+            return
+        }
+        desktop.open([page], withApplicationAt: browser, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            if error != nil {
+                Task { @MainActor in self.failure = problem }
+            }
+        }
     }
 }
 
@@ -107,14 +133,33 @@ struct SidePanel: View {
                         .foregroundStyle(Ink.mint).frame(width: 44, height: 44).background(Ink.raised, in: RoundedRectangle(cornerRadius: 10))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Raccord").font(.system(size: 23, weight: .bold, design: .rounded))
-                    Text("Médias  ·  1.3.2 β").font(.system(size: 12)).foregroundStyle(Ink.muted)
+                    Text("Raccord").font(.custom("Georgia-BoldItalic", size: 25))
+                    Text("Médias  ·  1.4.0 β").font(.system(size: 12)).foregroundStyle(Ink.muted)
                 }
-            }.padding(.bottom, 28)
+            }.padding(.bottom, 16)
+            Button { model.libraryVisible = true } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 7) {
+                        Label("Bibliothèque", systemImage: "books.vertical")
+                            .font(.system(size: 13, weight: .semibold))
+                        Spacer()
+                        Image(systemName: "arrow.left")
+                    }.foregroundStyle(Ink.mint)
+                    Text("Projets, doublons et sauvegardes")
+                        .font(.system(size: 11)).foregroundStyle(Ink.text)
+                }
+                .padding(11).background(Ink.mint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Ink.mint.opacity(0.25)))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Retrouver la bibliothèque sans perdre les choix du projet unique")
+            .accessibilityHint("Revient à la bibliothèque dans cette fenêtre")
+            .padding(.bottom, 18)
             source(folder: false)
-            Divider().padding(.vertical, 22)
+            Divider().padding(.vertical, 14)
             source(folder: true)
-            Spacer(minLength: 18)
+            Spacer(minLength: 10)
             VStack(alignment: .leading, spacing: 9) {
                 Label(model.demo ? "Démonstration" : "Essayer un exemple", systemImage: "play.square.stack")
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.amber)
@@ -366,8 +411,6 @@ struct Dashboard: View {
                         }.buttonStyle(ActionStyle())
                     }
                     table
-                    Label("Vérifie chaque prise dans ton logiciel. Les choix restent en mémoire et ne modifient pas le projet.", systemImage: "info.circle")
-                        .foregroundStyle(Ink.muted).font(.system(size: 11)).lineLimit(2)
                 } else {
                     let first = model.project.isEmpty
                     VStack(spacing: 15) {
@@ -381,6 +424,21 @@ struct Dashboard: View {
                         Button(first ? "Choisir un fichier…" : "Choisir un dossier…") { model.load(folder: !first) }
                             .buttonStyle(ActionStyle(primary: true))
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if !still && !model.libraryVisible && SignalTube.page != nil {
+                    HStack(spacing: 16) {
+                        Label("Vérifie chaque prise dans ton logiciel.", systemImage: "info.circle")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        SignalTube(model: model)
+                            .frame(width: 250, height: 65)
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                        Text("Les choix restent en mémoire et ne modifient pas le projet.")
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }.foregroundStyle(Ink.muted).font(.system(size: 11)).lineSpacing(2)
+                } else if !model.review.rows.isEmpty {
+                    Label("Vérifie chaque prise dans ton logiciel. Les choix restent en mémoire et ne modifient pas le projet.", systemImage: "info.circle")
+                        .foregroundStyle(Ink.muted).font(.system(size: 11)).lineLimit(2)
                 }
             }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }.background(Ink.base).foregroundStyle(Ink.text).tint(Ink.mint)
@@ -497,6 +555,7 @@ struct DetailSheet: View {
             case .help:
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        instruction("Bibliothèque · Plusieurs projets", "La bibliothèque s’ouvre dans cette fenêtre. Choisis les projets et les dossiers à comparer. La recherche de doublons et la vérification des copies peuvent lire le contenu des fichiers choisis. Tu peux revenir au projet unique sans perdre ta sélection. Si le sélecteur de dossiers ne fonctionne pas, utilise Fichier > Ouvrir la bibliothèque dans le navigateur pour démarrer une session séparée.")
                         instruction("1   Lire les références", "Choisis un set Ableton Live 12 (.als), un projet REAPER (.rpp ou .rpp-bak), un export Final Cut Pro (.fcpxml) ou une liste de chemins (.txt, un par ligne). Limites de 8 Mio et 5 000 références distinctes.")
                         instruction("REAPER · Projet et sauvegarde", "Clique sur Essayer REAPER puis sur Comparer pour découvrir le kit intégré. Avec ton projet, choisis le fichier .rpp ou sa sauvegarde .rpp-bak puis le dossier des médias. Recherche la première piste par son nom ou avec « Piste 2 ». P1 et P2 désignent les fichiers proposés. Le contexte des pistes reste à l’écran, hors du bilan et des demandes au modèle. Vérifie la prise et rétablis le lien dans REAPER.")
                         instruction("Ableton Live 12 · Expérimental", "La lecture cible les références de médias du set et peut être incomplète. Les clips MIDI sans média, les plug-ins et les presets ne sont pas inventoriés. Vérifie les emplacements puis effectue la reconnexion dans Live.")

@@ -21,7 +21,7 @@ func main() {
 	})
 	if err != nil {
 		msg, _ := syscall.UTF16PtrFromString(err.Error())
-		title, _ := syscall.UTF16PtrFromString("Raccord 1.3.2")
+		title, _ := syscall.UTF16PtrFromString("Raccord 1.4.0")
 		syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 0x10)
 		runtime.KeepAlive(msg)
 		runtime.KeepAlive(title)

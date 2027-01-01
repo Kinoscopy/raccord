@@ -1,0 +1,106 @@
+<section id="library" hidden aria-label="Bibliothèque de Raccord">
+ <div class="lb-stage">
+  <!--INSTRUMENT-->
+  <div class="lb-dock" role="group" aria-label="Commandes de la bibliothèque">
+   <button id="lbNew" class="brass"><svg aria-hidden="true"><use href="#i-folder"/></svg>Mes fichiers…</button>
+   <button id="lbMap" aria-haspopup="dialog" aria-controls="cmDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-5M8 13l7 5"/></svg>Carte</button>
+   <button id="lbDetails" disabled><svg aria-hidden="true"><use href="#i-search"/></svg>Résultats</button>
+   <button id="lbExport" disabled><svg aria-hidden="true"><use href="#i-bars"/></svg>Bilan</button>
+   <span class="lb-gap"></span>
+   <button id="lbDemo"><svg aria-hidden="true"><use href="#i-replay"/></svg>Démo</button>
+   <button id="lbBack"><svg aria-hidden="true"><use href="#i-file"/></svg>Projet unique</button>
+   <button id="lbHelpBtn"><svg aria-hidden="true"><use href="#i-info"/></svg>Guide</button>
+   <button id="lbQuit" hidden>Quitter Raccord</button>
+  </div>
+  <div role="status" id="lbError" hidden></div>
+  <div class="lb-strip">
+   <span id="lbBanner" hidden>Démo · Lecture ralentie des exemples</span>
+   <span id="lbLocal" hidden>Fichiers locaux · Lecture seule</span>
+   <label class="lb-tick"><input type="checkbox" id="lbCalm">Lumière fixe</label>
+   <span>Raccord 1.4.0 · Bêta privée 13</span>
+  </div>
+ </div>
+ <div id="lbRunning" hidden><span id="lbProgressLabel"></span><button id="lbStop" aria-label="Annuler l’analyse">Annuler</button><progress id="lbProgress" max="1"></progress></div>
+ <dialog id="lbSelection" class="lb-dialog" aria-labelledby="lbSourceTitle">
+  <div class="flex spread"><h2 id="lbSourceTitle">Sources de l’analyse</h2><button data-dismiss>Fermer</button></div>
+  <div class="lb-side">
+   <div class="lb-scope">
+    <div class="flex spread"><span class="lb-sub">Les sélections restent sur cet appareil.</span><button class="lb-flat" id="lbClear">Effacer</button></div>
+    <div class="lb-pick">
+    <h3><span>1</span> Projets <small>facultatif</small></h3>
+    <div id="lbDocsLabel" class="lb-sub">ALS, RPP, RPP-BAK, FCPXML, TXT</div>
+    <div class="lb-pair"><button id="lbAddDocs">Fichiers…</button><button id="lbAddBatch">Dossier…</button></div>
+    <button id="lbMapOnly" aria-haspopup="dialog" disabled>Carte seule</button>
+    <div class="lb-tip">Live et REAPER uniquement. Choisis leur dossier parent pour comparer aussi les chemins relatifs. Cette commande laisse les médias et la sauvegarde de côté.</div>
+    <input id="lbDocs" type="file" accept=".rpp,.rpp-bak,.als,.fcpxml,.txt" multiple hidden>
+    <input id="lbBatch" type="file" webkitdirectory multiple hidden>
+    <details id="lbDocDetails" hidden><summary>Voir la sélection</summary><div id="lbDocNames"></div></details>
+   </div>
+   <div class="lb-pick">
+    <h3><span>2</span> Originaux</h3>
+    <div id="lbSrcLabel" class="lb-sub">Dossier des médias à examiner</div>
+    <button id="lbAddSrc"><svg aria-hidden="true"><use href="#i-folder"/></svg>Choisir les originaux…</button>
+    <input id="lbSrc" type="file" webkitdirectory multiple hidden>
+   </div>
+   <div class="lb-pick">
+    <h3><span>3</span> Sauvegarde <small>facultatif</small></h3>
+    <div id="lbDstLabel" class="lb-sub">Dossier de la copie à contrôler</div>
+    <button id="lbAddDst"><svg aria-hidden="true"><use href="#i-folder"/></svg>Choisir la copie…</button>
+    <input id="lbDst" type="file" webkitdirectory multiple hidden>
+    <button id="lbRemoveDst" class="lb-flat" hidden>Retirer la copie</button>
+   </div>
+   <label class="lb-tick"><input type="checkbox" id="lbAll">Inclure tous les fichiers visibles</label>
+   <label id="lbDistinctLabel" class="lb-tick" hidden><input type="checkbox" id="lbDistinct">J’ai choisi deux dossiers distincts malgré leur nom identique.</label>
+   <button id="lbRun" class="primary">Lancer l’analyse</button>
+   <div class="lb-tip" id="lbExtent">Par défaut, audio, projets et listes TXT uniquement. Lecture sur cet appareil.</div>
+  </div>
+   <div id="lbSelectionError" role="alert" hidden></div>
+  </div>
+ </dialog>
+ <dialog id="lbResultPanel" class="lb-dialog" aria-labelledby="lbHeading">
+  <div class="lb-work">
+   <div class="flex spread"><div><h2 id="lbHeading">Résultats de l’analyse</h2><p class="lb-sub" id="lbSubtitle"></p></div><button data-dismiss>Fermer</button></div>
+   <div id="lbResults" hidden>
+   <div id="lbStats"></div>
+   <div class="flex wrap" id="lbMapLine" hidden><button id="lbResultMap">Carte</button><small id="lbMapText"></small></div>
+   <div id="lbTabs" class="lb-tabs" role="group" aria-label="Résultats">
+    <button data-view="links">Médias</button><button data-view="dup">Doublons audio</button><button data-view="backup">Sauvegarde</button><button data-view="issues">Alertes de lecture</button>
+   </div>
+   <div id="lbAnalysis"></div>
+   <div class="lb-filter">
+    <input type="search" id="lbSearch" placeholder="Rechercher un fichier, un dossier…" aria-label="Rechercher dans les résultats" maxlength="160" autocomplete="off" spellcheck="false">
+    <select id="lbProject" aria-label="Filtrer par projet"></select>
+    <select id="lbKind" aria-label="Filtrer par résultat"></select>
+   </div>
+   <div id="lbRows"></div>
+   <div id="lbPages" class="flex spread wrap"><span id="lbCount" aria-live="polite"></span><div class="flex"><button id="lbPrev">Précédent</button><button id="lbNext">Suivant</button></div></div>
+   <div class="lb-sub" id="lbFoot"></div>
+  </div>
+ </div>
+ </dialog>
+ <!--CARTE-->
+</section>
+<dialog id="lbHelp" aria-labelledby="lbHelpTitle" class="lb-dialog">
+ <div class="flex spread"><h2 id="lbHelpTitle">La console de Raccord</h2><button data-dismiss>Fermer</button></div>
+ <p><b>Premier essai.</b> Appuie sur <b>Lancer</b>. Raccord lit les deux projets et les WAV fictifs en espaçant les lectures pour laisser le temps de voir le tube. Le bouton devient <b>Arrêt</b> pendant le travail. <b>Résultats</b> affiche les détails et les filtres.</p>
+ <p><b>Carte.</b> Dès l’ouverture, clique sur Carte pour explorer cinq projets fictifs. Nord.rpp partage un son avec Aube.als et un autre avec Rive.als. Clique sur un projet pour le placer au départ de la carte. Pour tes projets, ouvre Mes fichiers, sélectionne les Sets Live et les RPP ou RPP-BAK, puis Carte seule. Après une analyse complète, Carte reprend les projets de cette analyse.</p>
+ <p><b>Simulation.</b> Cherche un fichier et choisis Simuler l’absence du dossier. Remonte éventuellement au dossier parent ou au volume. Le calcul concerne les médias cités par les projets. Il ne garantit ni la présence du son ni sa récupération, et ne modifie aucun fichier.</p>
+ <p><b>Tes fichiers.</b> Ouvre <b>Mes fichiers…</b>, choisis les sources, puis lance l’analyse. Tes fichiers sont lus à vitesse normale. L’aiguille suit les étapes du traitement. Les arcs bleus sont aléatoires et n’indiquent aucune erreur. Pour couper l’animation, coche <b>Lumière fixe</b>.</p>
+ <p><b>Projet unique.</b> Ce mode séparé sert à retrouver chaque prise et à choisir entre plusieurs candidats. Les fonctions de modèle local restent facultatives dans les applications Mac et Windows.</p>
+ <p>Choisis des projets individuellement ou dans un dossier. Le dossier de projets recherche les ALS, RPP, RPP-BAK et FCPXML. Ajoute les listes TXT individuellement. Les fichiers ALS restent expérimentaux. La sélection est limitée à 100 projets et 50 000 entrées par dossier.</p>
+ <p><b>Médias.</b> Une référence partagée signifie que plusieurs projets citent le même chemin absolu. Deux chemins relatifs identiques peuvent désigner des prises différentes. Pour trouver les candidats, Raccord compare les noms exacts et les dossiers. Les résultats restent à vérifier à l’écoute.</p>
+ <p><b>Doublons.</b> Les copies exactes sont relues octet par octet. Pour les WAV PCM simples, une autre comparaison repère les mêmes échantillons malgré des métadonnées différentes. Aucun rapprochement perceptif entre deux encodages. Aucun fichier supprimé.</p>
+ <p><b>Sauvegarde.</b> Choisis deux dossiers distincts et évite d’imbriquer l’un dans l’autre. Seuls les fichiers proposés par ton navigateur et retenus dans le périmètre sont comparés. Les fichiers cachés, raccourcis et certains paquets sont exclus. Un dossier vide ou inaccessible peut ne rien renvoyer. Les permissions, dates et dossiers vides ne sont pas contrôlés.</p>
+ <p>Les chemins intacts ont priorité. Une copie déplacée ne suffit pas à rétablir les liens du projet. Une égalité d’octets ne garantit pas la lecture du fichier ni une restauration complète du studio. Les plug-ins ne sont pas inventoriés à partir des projets.</p>
+ <p>Travaille sur des dossiers locaux, stables et disponibles hors ligne. Un stockage synchronisé peut télécharger des fichiers à la demande. Raccord ne transmet pas les contenus. Le mode projet unique conserve une sélection séparée.</p>
+</dialog>
+<dialog id="lbReport" aria-labelledby="lbReportTitle" class="lb-dialog">
+ <div class="flex spread"><h2 id="lbReportTitle">Bilan de la bibliothèque</h2><button data-dismiss>Fermer</button></div>
+ <p>Le bilan couvre toute l’analyse, indépendamment des filtres à l’écran. Par défaut, il contient uniquement des totaux.</p>
+ <label class="lb-tick"><input id="lbPersonal" type="checkbox">Inclure les noms des projets, les chemins et les résultats détaillés. Ces données peuvent être privées.</label>
+ <pre id="lbPreview" tabindex="0"></pre><p id="lbCopyNote" hidden></p><button id="lbSave" class="primary">Enregistrer le bilan .txt</button>
+</dialog>
+<dialog id="lbConfirm" class="lb-dialog" aria-labelledby="lbConfirmTitle">
+ <h2 id="lbConfirmTitle">Charger la démo ?</h2><p>Les exemples remplaceront les sélections et les résultats affichés. Tes fichiers resteront intacts.</p>
+ <div class="flex wrap"><button data-dismiss>Annuler</button><button id="lbConfirmDemo" class="primary">Charger la démo</button></div>
+</dialog>

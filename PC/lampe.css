@@ -1,0 +1,112 @@
+
+#raccord-valve{container-type:inline-size;box-sizing:border-box;display:block;width:100%;isolation:isolate;color-scheme:light dark;--rv-steel:light-dark(#38413f,#313a39);--rv-ivory:light-dark(#f4e4c4,#f8eaca);--rv-phos:light-dark(#b4e9cd,#b8efd5);--rv-letter:light-dark(#ebd6b1,#e8d6b8);--rv-warm:#ffac52;--rv-family:"Avenir Next","Segoe UI","Trebuchet MS",Arial,sans-serif;--rv-mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font:500 14px/1.35 var(--rv-family);color:var(--rv-letter);padding:4px 1px 9px}
+#raccord-valve *,#raccord-valve *:before,#raccord-valve *:after{box-sizing:border-box}
+#raccord-valve :is(h2,b,span,i,output,svg,button,canvas){margin:0;padding:0}
+#raccord-valve button{font:inherit;appearance:none;border:0;cursor:pointer;touch-action:manipulation;user-select:none;transition:filter .16s,translate .14s;position:relative}
+#raccord-valve button:focus-visible{outline:3px solid #fff2c2;outline-offset:3px;z-index:5}
+#raccord-valve button:hover{filter:brightness(1.11)}
+#raccord-valve .rv-instrument{position:relative;display:grid;grid-template-columns:clamp(10px,2.4cqw,26px) minmax(0,1fr) clamp(10px,2.4cqw,26px);background:#130e0a;box-shadow:0 6px 6px -4px #10090099,0 1px 2px #100802d9;border-radius:12px;padding:2px;overflow:hidden}
+#raccord-valve .rv-cheek{position:relative;grid-row:1;overflow:hidden;border-radius:10px 4px 4px 10px;background:linear-gradient(90deg,#2c1409 0%,#6e371b 10%,#a15e37 25%,#784225 54%,#5f3019 80%,#2d160b);box-shadow:inset 1px 1px 1px #ffdea279,inset 0 5px 5px -5px #ffe0ad,inset 0 -7px 4px -4px #251208,2px 0 2px #070705}
+#raccord-valve .rv-left{grid-column:1}
+#raccord-valve .rv-right{grid-column:3;transform:scaleX(-1)}
+#raccord-valve .rv-cheek:after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse 4px 150px at 12% 45%,#53190020,#2a100177 1px,#c8783533 2px,#60290a49 3px,#cca06a55 3.5px,#3e1a05a6 5px);opacity:.72}
+#raccord-valve .rv-face{grid-column:2;grid-row:1;position:relative;isolation:isolate;min-width:0;margin:2px 1px 4px;padding:0 clamp(16px,4cqw,41px) 0;background:radial-gradient(ellipse at 38% -25%,#fbf2cb19,transparent 58%),linear-gradient(105deg,#19201f30,transparent 36%,#050a0d26),linear-gradient(#1f2525 0,#6a6b60 1.5px,#323935 3px,var(--rv-steel) 9px,#222827 58%,#323734 62%,#242823 99%,#080b0a);border-radius:4px;box-shadow:inset 0 0 2px 1px #868374,inset 0 0 8px #000b,inset 0 -4px 3px #0008,0 4px #0e110e}
+#raccord-valve .rv-face:before{content:"";position:absolute;inset:1px;z-index:-1;background-image:var(--rv-grain);opacity:.21;pointer-events:none;mix-blend-mode:overlay}
+#raccord-valve .rv-vis{position:absolute;width:clamp(8px,1.43cqw,14px);aspect-ratio:1;border-radius:50%;background:linear-gradient(120deg,#4c473a,#eed7ac 34%,#9f9379 55%,#4a4238 91%);box-shadow:0 1px 2px 1px #030604,0 2px 1px 1px #d2af8638,inset 0 0 0 1px #22190d9c}
+#raccord-valve .rv-vis:after{content:"";width:79%;height:13%;position:absolute;left:11%;top:43%;background:#272722;border-radius:3px;box-shadow:0 1px .4px #ffedc8a9}
+#raccord-valve .rv-nw{top:3.3%;left:1.55%;transform:rotate(28deg)}
+#raccord-valve .rv-ne{top:3.3%;right:1.55%;transform:rotate(-26deg)}
+#raccord-valve .rv-sw{bottom:3.3%;left:1.55%;transform:rotate(-54deg)}
+#raccord-valve .rv-se{bottom:3.3%;right:1.55%;transform:rotate(67deg)}
+#raccord-valve .rv-maker{display:flex;align-items:center;gap:clamp(10px,2cqw,22px);min-height:clamp(74px,10.5cqw,105px);padding:4px 1.9% 1px;color:var(--rv-ivory)}
+#raccord-valve h2{display:flex;align-items:center;gap:.22em;flex-shrink:0;font:italic 700 clamp(32px,5.3cqw,55px)/1.02 Georgia,"Times New Roman",serif;letter-spacing:-.06em;color:var(--rv-ivory);text-shadow:0 1px #a3885e,0 3px 2px #0a0c09,0 5px 4px #0d0e0bc2}
+#raccord-valve h2 svg{width:1.01em;height:.94em;filter:drop-shadow(0 2px .8px #120f0a)}
+#raccord-valve .rv-model,#raccord-valve .rv-lamp,#raccord-valve .rv-caption{font:700 clamp(10px,1.18cqw,12px)/1.2 var(--rv-family);letter-spacing:.17em;text-shadow:0 1px #080907;color:var(--rv-letter)}
+#raccord-valve .rv-model{padding-top:.85em}
+#raccord-valve .rv-vents{flex:1;max-width:180px;height:24px;margin-left:auto;margin-right:2.5%;background:repeating-linear-gradient(90deg,#101312 0 3px,#494b42 4px 5px,#191f1c00 6px 10px);mask-image:linear-gradient(black,black);transform:skewX(-11deg);opacity:.81}
+#raccord-valve .rv-model+.rv-vents{flex-grow:.94}
+#raccord-valve .rv-lamp{display:flex;align-items:center;gap:10px;font-size:11px}
+#raccord-valve .rv-lamp i,#raccord-valve .rv-select i{display:block;width:13px;height:13px;flex-shrink:0;position:relative;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff7e2 2%,transparent 23%),radial-gradient(#fff7ac,#ffa526 46%,#c64c01 65%,#4a1b02);box-shadow:0 0 12px #fb780380,0 0 0 2px #312313,0 -1px 1px 3px #0f1413,0 1px .5px 3px #868071}
+#raccord-valve .rv-console{position:relative;display:grid;align-items:stretch;grid-template-columns:minmax(135px,21%) minmax(0,1fr);gap:clamp(14px,2.6cqw,28px);padding-bottom:clamp(19px,3cqw,33px)}
+#raccord-valve .rv-select{display:grid;grid-template-rows:repeat(3,1fr);gap:6px;margin-block:4px;padding:6px;background:#111412;box-shadow:inset 0 2px 4px #000,0 -1px 2px 1px #131512,0 1px 1px 1px #868879;border-radius:10px}
+#raccord-valve .rv-select button{border-radius:5px;display:flex;align-items:center;gap:clamp(9px,1.4cqw,16px);text-align:left;padding:0 12%;font:600 clamp(13px,1.68cqw,17px)/1.2 var(--rv-family);color:#e9dfc9;letter-spacing:.01em;text-shadow:0 -1px #020303;box-shadow:0 3px 3px #060706,0 1px 0 #020302,0 0 0 1px #0c0a08,inset 0 1px #88877c,inset 0 -4px 1px #1c211f,inset 0 -5px 1px #343935;background:linear-gradient(#5c605b 0,#444945 10%,#373c39 53%,#444641 88%,#272b27)}
+#raccord-valve .rv-select button:active{translate:0 1.6px}
+#raccord-valve .rv-select i{width:8px;height:8px;box-shadow:0 1px 1px #8f8e8199,0 -1px 1px #19160c;background:radial-gradient(circle at 40% 15%,#847564,#3c291b 41%,#21170c 75%)}
+#raccord-valve .rv-select button[aria-pressed="true"]{background:linear-gradient(#bba782,#f8eaca 21%,#e0cba6 81%,#af9368);box-shadow:inset 0 3px 4px #806b49,inset 0 -2px 1px #776245,0 1px 1px #000;color:#322b1f;text-shadow:0 1px #fff3d4}
+#raccord-valve .rv-select button[aria-pressed="true"] i{background:radial-gradient(circle at 34% 32%,#fff6b8 9%,#ffb701 33%,#e24803 60%,#872400);box-shadow:0 0 6px #ef8107,0 0 0 1px #954412,0 0 0 2px #51310d}
+#raccord-valve .rv-frame{background:linear-gradient(160deg,#141816,#090c0b 46%,#50544b);border-radius:16px;box-shadow:0 1px 1px 1px #b8b59f60,0 -1px 1px 1px #121512,inset 0 1px 3px 3px #090a09;display:grid;padding:7px;min-width:0}
+#raccord-valve .rv-glass{background:radial-gradient(ellipse at 51% 42%,#1d3730,#0e2420 76%,#071612);border-radius:10px;overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,1.5cqw,16px) clamp(13px,2.3cqw,26px);font:500 clamp(13px,1.68cqw,17px)/1.3 var(--rv-mono);text-shadow:0 0 7px #8cfec44f;color:var(--rv-phos);box-shadow:inset 0 3px 12px 4px #020605d9,0 1px 1px #626a6061;min-width:0}
+#raccord-valve .rv-glass:after{content:"";inset:0;position:absolute;pointer-events:none;background:linear-gradient(164deg,#a8dbb915 0%,#dcfffe05 33%,transparent 33.2%),repeating-linear-gradient(transparent 0px,transparent 2px,#030b0b20 3px);box-shadow:inset 0 1px 1.5px #b2c1ae61,inset 0 -2px 1px #c5cbbe1a;border-radius:10px}
+#raccord-valve .rv-head,#raccord-valve .rv-line,#raccord-valve .rv-result{display:flex;align-items:center;gap:10px;min-width:0}
+#raccord-valve .rv-head{text-transform:uppercase;letter-spacing:.09em;font-size:clamp(11px,1.36cqw,14px);border-bottom:1px solid #94dba044;padding-bottom:.62em;color:var(--rv-phos)}
+#raccord-valve .rv-head span,#raccord-valve .rv-result small{margin-left:auto;text-align:right;font:inherit;color:#9ac8b5}
+#raccord-valve .rv-head span{font-size:.92em;letter-spacing:.05em}
+#raccord-valve .rv-list{display:grid;grid-template-rows:repeat(4,1fr);min-height:clamp(114px,14cqw,146px);padding-block:5px}
+#raccord-valve .rv-result{padding:3px 0;line-height:1.24}#raccord-valve .rv-result span{overflow-wrap:anywhere}#raccord-valve .rv-line output{font:inherit;color:inherit}
+#raccord-valve .rv-result svg{width:1.1em;height:1.1em;flex-shrink:0;color:#9fccac}
+#raccord-valve .rv-result[data-warn] small{color:#ffd492;text-shadow:0 0 6px #f4812970}
+#raccord-valve .rv-result[data-active]{background:#86f8bc13;color:#e3ffee}
+#raccord-valve .rv-line{border-top:1px solid #94dba044;padding-top:.7em;color:#ffda91;text-shadow:0 0 6px #ff9a3645;font-size:clamp(12px,1.53cqw,16px)}
+#raccord-valve .rv-line i{flex-shrink:0;width:.52em;height:.52em;background:currentColor;border-radius:50%;box-shadow:0 0 7px #ffbe5973}
+#raccord-valve .rv-pct{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.05em}
+#raccord-valve .rv-bank{position:relative;border-top:1px solid #0008;box-shadow:inset 0 1px #93948967;display:grid;grid-template-columns:19% minmax(0,1fr) 19%;align-items:center;gap:1.5%;padding:clamp(20px,3.8cqw,40px) 0 clamp(24px,4.6cqw,49px)}
+#raccord-valve .rv-gauge{display:grid;align-items:center;position:relative;aspect-ratio:1.45;border-radius:10px;background:linear-gradient(152deg,#777669 1%,#393b34 9%,#151815 28%,#2b2c24 74%,#0e0f0b);padding:clamp(6px,1.1cqw,11px);box-shadow:0 3px 4px #000b,0 1px 0 1px #070808,inset 0 1px 1px #a498807e,inset 0 -3px 2px #10120f}
+#raccord-valve .rv-dial{position:relative;width:100%;height:100%;overflow:hidden;border-radius:4px;background:radial-gradient(ellipse at 50% 88%,#fff7d7 0,#f6d692 61%,#bd8240);box-shadow:0 -1px 1px #000,0 1px 1px #686352,inset 0 0 8px #301406b0}
+#raccord-valve .rv-dial:after{content:"";position:absolute;inset:0;background:linear-gradient(153deg,#fff5db52,transparent 39%,#fff7df1c 39.5%,transparent 69%);box-shadow:inset 0 1px 3px 2px #362c1996,inset 0 4px 12px #5b330490;border-radius:4px}
+#raccord-valve canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#raccord-valve .rv-assembly{position:relative;min-width:0}
+#raccord-valve .rv-bore{position:relative;aspect-ratio:3.72;width:100%;min-height:82px}
+#raccord-valve .rv-bore:before{content:"";position:absolute;inset:-18% -3%;background:radial-gradient(ellipse at 50% 54%,#ffb1443b 12%,#f67b2622 42%,transparent 73%);opacity:0;transition:opacity .42s}#raccord-valve[data-live] .rv-bore:before{opacity:1}#raccord-valve .rv-caption{position:absolute;bottom:-1.12em;display:flex;align-items:center;justify-content:center;left:0;right:0;gap:6px;font-size:10px;letter-spacing:.13em;color:#c1ab84}
+#raccord-valve .rv-caption i{height:1px;width:10%;background:#ab987566;box-shadow:0 1px #171712}
+#raccord-valve .rv-starter{display:grid;justify-items:center;align-content:center;position:relative}
+#raccord-valve .rv-power{display:grid;place-items:center;position:relative;width:88%;max-width:148px;aspect-ratio:1;border-radius:50%;padding:8.6%;background:repeating-radial-gradient(circle,#fff1bc20 0 .4px,transparent .6px 1.5px),conic-gradient(from 6deg,#6e5231,#faedc1 10%,#c08c4b 20%,#6c4a27 27%,#f5daa3 43%,#8c6134 51%,#53391f 63%,#c1995d 76%,#fff0ce 90%,#7a582b);box-shadow:0 0 0 2px #16120d,0 0 0 4px #635b44,0 0 0 5px #080c09,0 5px 9px 5px #0b0c0ac9,inset 0 1px 1px 1px #fff6cfb0,inset 0 -2px 3px #281808e0}
+#raccord-valve .rv-key{width:100%;height:100%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;background:radial-gradient(ellipse 57% 26% at 50% 16%,#fffbd79e,transparent 90%),radial-gradient(ellipse 67% 71% at 50% 58%,#ffe39a 2%,#ffc658 37%,#ff851b 57%,#c34105 69%,#581704 75%);box-shadow:0 0 0 2px #2e1606,0 0 0 4px #130e08,0 1px 1px 5px #ffe4a385,0 0 14px 5px #ff700866,inset 0 2px 1px #fff4bdab,inset 0 -3px 3px #9d2c06,inset 0 0 8px #f75902;color:#562306;text-shadow:0 1px 1px #ffe280;transition:transform .12s,filter .2s}
+#raccord-valve .rv-power b{font:800 clamp(9px,1.32cqw,13px)/1 var(--rv-family);letter-spacing:.06em;text-transform:uppercase}
+#raccord-valve .rv-power svg{width:34%;height:34%}
+#raccord-valve .rv-power:active .rv-key{transform:translateY(2px) scale(.96);filter:brightness(.91)}
+#raccord-valve .rv-off,#raccord-valve[data-live] .rv-on{display:none}
+#raccord-valve[data-live] .rv-off{display:block}
+#raccord-valve[data-live] .rv-key{background:radial-gradient(ellipse 63% 31% at 50% 16%,#fffbd7a6,transparent 89%),radial-gradient(ellipse 66% 80% at 50% 56%,#ffcf88,#fb9044 31%,#f75512 61%,#932004 71%,#641004 76%);color:#481303;box-shadow:0 0 0 3px #361109,0 0 0 5px #120b07,0 0 23px 9px #fb5e174f,inset 0 2px #fff1bdad,inset 0 -4px 2px #8e1804}
+#raccord-valve[data-live] .rv-line i{background:#ffeca6;box-shadow:0 0 9px #ffb659}
+@container(max-width:720px){
+ #raccord-valve .rv-face{padding-inline:3.4cqw}
+ #raccord-valve .rv-select button{padding-inline:9%}
+ #raccord-valve .rv-power{width:94%}
+ #raccord-valve .rv-vents{max-width:80px}
+ #raccord-valve .rv-model{letter-spacing:.12em}
+}
+@container(max-width:606px){
+ #raccord-valve .rv-maker{min-height:68px;padding-inline:4%}
+ #raccord-valve .rv-console{grid-template-columns:1fr;gap:10px;padding-bottom:16px}
+ #raccord-valve .rv-select{grid-template-rows:1fr;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;padding:4px}
+ #raccord-valve .rv-select button{padding:0 2px;justify-content:center;min-height:42px;font-size:clamp(11px,2.92cqw,14px);gap:6px}
+ #raccord-valve .rv-select i{width:6px;height:6px}
+ #raccord-valve .rv-head{font-size:11px}
+ #raccord-valve .rv-model{display:none}
+ #raccord-valve .rv-vents{max-width:115px}
+ #raccord-valve .rv-bank{grid-template-columns:1fr 1fr;gap:24px 12%;padding:9px 0 23px}
+ #raccord-valve .rv-assembly{grid-column:1/-1;grid-row:1}
+ #raccord-valve .rv-starter{justify-self:start;width:min(28cqw,120px)}
+ #raccord-valve .rv-gauge{width:min(35cqw,156px);justify-self:end}
+ #raccord-valve .rv-power b{font-size:clamp(9px,2.42cqw,11px)}
+ #raccord-valve .rv-power{width:94%}
+ #raccord-valve .rv-caption{font-size:9px;bottom:-.9em}
+ #raccord-valve .rv-vis{width:8px}
+}
+@container(max-width:408px){
+ #raccord-valve .rv-face{padding-inline:10px}
+ #raccord-valve .rv-maker{gap:9px}
+ #raccord-valve .rv-glass{padding:10px}
+ #raccord-valve .rv-frame{padding:5px}
+ #raccord-valve .rv-result{gap:6px;font-size:12px}
+ #raccord-valve .rv-head{letter-spacing:.02em}
+ #raccord-valve .rv-select button{gap:4px}
+ #raccord-valve .rv-result svg{display:none}
+ #raccord-valve .rv-line{font-size:11px;gap:6px}
+ #raccord-valve .rv-result small{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#raccord-valve *{transition:none!important}}
+#raccord-valve .rv-power{justify-content:normal;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#raccord-valve .rv-key{height:100%;width:100%;aspect-ratio:1}
+#raccord-valve .rv-power svg{stroke-width:2.6}
+@media(max-width:480px){.lb-dock{display:grid;grid-template-columns:repeat(6,1fr)}.lb-dock>button{grid-column:span 2}.lb-dock #lbNew,.lb-dock #lbDetails{grid-column:span 3}.lb-dock #lbDemo:not([hidden])~button{grid-column:span 3}.lb-dock #lbDemo:not([hidden]),.lb-dock #lbDemo:not([hidden])~#lbQuit:not([hidden]){grid-column:span 3}}

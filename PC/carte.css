@@ -1,0 +1,75 @@
+/* Bibliothèque · carte des projets */
+#lbMap,#lbMapOnly,#lbResultMap{background:linear-gradient(#345c4d,#254238);border:1px solid #6c9982;color:#d0f7df}
+#lbMapOnly,#lbResultMap{min-height:34px}
+#lbMapOnly{width:100%}
+#cmDialog{width:min(1020px,96vw);padding:0;overflow:auto;overscroll-behavior:contain;color:#f5f0e2;background:linear-gradient(145deg,#222f28,#111c19);border-color:#756b50}
+#cmDialog .cm-frame,#cmBody,#cmFinder,#cmImpact{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;overflow-wrap:anywhere}
+.cm-top,.cm-row,#cmInfo,.cm-legend,#cmFilter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 12px}
+.cm-top{position:sticky;top:0;z-index:3;padding:14px 22px;background:#1e2b25;border-bottom:1px solid #435346;box-shadow:0 6px 12px #0e171325}
+#cmDialog h2{font-size:23px;color:#fbf0d7;margin-top:3px;letter-spacing:-.4px}
+#cmContext{font-size:10px;font-weight:720;color:#e3c28c;letter-spacing:.13em;text-transform:uppercase}
+#cmInfo,#cmBody{margin:0 22px}
+#cmInfo{color:#d8e6d9;justify-content:flex-start;font-size:13px}
+#cmInfo .cm-metric{display:flex;align-items:baseline;gap:5px}
+#cmInfo b{color:#a7e8c5;font-size:18px}
+#cmInfo .cm-notice{flex-basis:100%;color:#ffce86}
+#cmInfo:last-child,#cmInfo:has(+ [hidden]){padding-bottom:20px}
+#cmBody{padding-bottom:19px}
+#cmDialog button{height:auto;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#cmDialog select,#cmDialog input{border-radius:7px;border:1px solid #546557;background:#12201b;color:#e5e9d8;max-width:100%;padding:7px 10px}
+#cmFocus{flex:1}
+#cmDialog label{color:#eee4cb;font-size:14px;font-weight:600}
+#cmBoard{border-radius:10px;border:1px solid #4e6757;background:radial-gradient(ellipse at 42% 65%,#20372f50,transparent),radial-gradient(circle,#72978427 1px,transparent 1.15px) center/16px 16px,#101e19;box-shadow:inset 0 1px 5px #0006}
+#cmGraph{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:14px 11%;padding:20px 3% 12px;min-height:121px}
+#cmGraph .cm-col{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#cmGraph button{position:relative;display:grid;justify-content:stretch;grid-template-columns:minmax(0,1fr);gap:3px;text-align:left;background:linear-gradient(150deg,#284b3e,#1b352e);border:1px solid #70ad8d;box-shadow:0 4px 9px #0004,inset 0 1px 1px #fff1;border-radius:8px;color:#d2f8e2;padding:11px 15px}
+#cmGraph button[aria-pressed=true]{background:linear-gradient(150deg,#573d21,#3c2d1f);color:#ffe2ae;border-color:#e4b770}
+#cmGraph button.cm-distant{background:#1b2c26;color:#c5ded0;border:1px dashed #88a99a}
+#cmGraph button strong{font-size:16px;letter-spacing:.01em}
+#cmGraph button small{color:inherit;opacity:.87;font-size:12px}
+#cmGraph button em{font-size:10px;letter-spacing:.11em;font-style:normal;text-transform:uppercase;opacity:.9}
+#cmGraph .cm-empty{font-size:13px;color:#c7cfba}
+#cmGraph svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cmGraph .cm-tag{position:absolute;color:#e4d7b4;background:#101e19;padding:2px 3px;border-radius:4px;transform:translate(-50%,-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;text-align:center;max-width:10%}
+.cm-legend{justify-content:center;gap:7px 20px;font-size:12px;padding:3px 4px 10px;color:#b1ccbe}
+.cm-legend span:first-child{color:#f2c07c}.cm-legend span:nth-child(2){color:#9eebbf}
+#cmSummary{color:#dadecc;font-size:13px}
+#cmPaths{border-top:1px solid #35473e;padding-top:10px}
+#cmPaths summary{cursor:pointer;color:#a8e8c5;font-weight:600}
+#cmEdges,#cmList,#cmPeople{max-height:210px;overflow:auto}
+#cmEdges details{margin:7px 0;padding:8px 11px;background:#101c18;border-radius:5px}
+#cmEdges small,#cmEdges span{display:block;margin-top:4px;font-size:12px}
+#cmDialog #cmOthers{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+#cmDialog #cmList button,#cmDialog #cmFinder button{font-size:12px;min-height:27px;padding:5px 9px}
+#cmDialog #cmList{gap:6px}
+#cmFinder{padding:14px;border:1px solid #405448;background:#101d19;border-radius:10px;gap:9px}
+#cmFinder h3 label{font-size:17px}
+#cmQuery{width:min(340px,100%)}
+#cmFilter{justify-content:flex-start;gap:5px}
+#cmDialog #cmFinder button[aria-pressed=true]{color:#ffe0a1;border-color:#c49c65;background:#443322}
+#cmMedia>div{display:grid;grid-template-columns: minmax(0,1.08fr) minmax(0,1fr) auto;align-items:center;gap:7px 12px;padding:10px 0;border-top:1px solid #33433b}
+#cmMedia small{display:block;word-break:break-word}
+#cmDialog .cm-owners{display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap}
+#cmDialog #cmFinder .cm-try{color:#ecd3a4;border-color:#74664b;background:#302c22}
+#cmMedia .cm-owners button{flex-direction:column;align-items:flex-start;gap:1px;text-align:left}
+#cmMedia .cm-owners button small{font-size:11px;color:inherit;opacity:.85}
+#cmImpact{padding:12px;background:#2e281b;border:1px solid #7f663e;border-radius:9px;gap:9px;scroll-margin-top:94px}
+#cmLoss{color:#ffdc9f}
+#cmPeople button{margin:2px;text-align:left}
+.cm-foot{font-size:12px;color:#c1c6b7}
+@media(max-width:720px){
+ #cmDialog{width:98vw}.cm-top{padding:10px 13px}.cm-top .flex{gap:5px}.cm-top button{padding-inline:7px}
+ #cmBody,#cmInfo{margin:0 13px}#cmInfo{gap:3px 12px}
+ #cmGraph{gap:14px 7%;padding-inline:2%}#cmGraph .cm-tag{display:none}#cmGraph button{padding:9px}
+ #cmGraph button strong{font-size:14px}#cmMedia>div{grid-template-columns:minmax(0,1fr) auto}
+ #cmMedia .cm-owners{grid-row:2;grid-column:span 2}
+}
+@media(max-width:530px){
+ .cm-top{position:static}#cmFocus{flex-basis:100%}#cmGraph{grid-template-columns:1fr;padding:12px;gap:12px}
+ #cmGraph .cm-col:empty,#cmGraph svg,.cm-legend{display:none}
+ #cmGraph button{gap:1px;padding:8px 12px}#cmGraph button em{font-size:10px}
+ #cmGraph .cm-col:not(:first-of-type) button:before{content:"";position:absolute;left:20px;top:-12px;height:12px;border-left:1px solid #84bc9e}
+ #cmGraph .cm-col button.cm-distant:before{border-left-style:dashed}
+ #cmMedia>div{grid-template-columns:1fr}#cmMedia .cm-owners{grid-column:1}
+ #cmQuery{width:100%}#cmDialog h2{font-size:20px}#cmFilter{gap:4px}
+}

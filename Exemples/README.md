@@ -1,10 +1,29 @@
-# Essayer Raccord 1.3.2 · Bêta publique 1 · Compilation 9
+# Essayer Raccord 1.4.0 · Bêta publique 1 · Compilation 13 · 1er janvier 2027
 
-**Sans décompresser le kit**, clique sur **Essayer REAPER** sur Mac ou **REAPER** dans Windows et HTML. Le projet fictif et les trois fichiers sont représentés en mémoire. La démo Ableton Live 12 conserve ses propres exemples.
+## Démos et dossiers de test
 
-## Refaire l’essai avec des fichiers
+Pour découvrir les fonctions sans installer d’outil, ouvre Raccord puis clique sur **Carte** ou **Lancer**. Les exemples du mode **Projet unique** sont aussi fournis dans cette archive.
 
-Télécharge le [kit d’exemples](https://github.com/Kinoscopy/raccord/releases/download/v1.3.2-beta.1/Raccord-1.3.2-Exemples.zip) et décompresse tous les fichiers ensemble. Dans **Raccord**, sélectionne **Demo-REAPER.rpp** ou **Demonstration.als**, puis le dossier **Medias**. Ces extraits fictifs servent uniquement au lecteur de Raccord. Ne les ouvre pas comme projets dans une station audio.
+Pour reproduire les essais sur disque, décompresse entièrement le ZIP et place-toi dans le dossier contenant `Exemples`, `TestsWeb` et `PC`. Avec Python 3, exécute ces deux commandes, en remplaçant `python3` par `py -3` sous Windows si nécessaire.
+
+```sh
+python3 -B -I TestsWeb/kit14.py
+python3 -B -I PC/exemple-carte.py
+```
+
+Le premier générateur crée les deux projets et leurs sons de test dans `Exemples/Bibliotheque`. Le second crée les [cinq projets de la carte](Carte/LISEZ-MOI.md) dans `Exemples/Carte/Projets`. Ils utilisent uniquement la bibliothèque standard, sans réseau ni projet personnel.
+
+## Bibliothèque
+
+Dans l’application Mac, sur PC ou dans la page HTML portable, la démo attend ton clic sur **Lancer**. Les lectures des exemples intégrés sont espacées. Clique sur **Résultats** puis sur **Médias** pour retrouver le fichier partagé entre les deux projets fictifs.
+
+Pour reproduire les résultats à vitesse normale, clique sur **Mes fichiers…** et suis les [étapes du kit](Bibliotheque/README.md). La Bibliothèque fonctionne sans IA.
+
+## Projet unique
+
+Sélectionne **Projet unique** dans la Bibliothèque. Sur Mac, **⌘⇧B** permet de revenir à la Bibliothèque. Clique sur **Essayer REAPER** sur Mac ou **REAPER** dans Windows et HTML. Le projet fictif et les trois fichiers sont représentés en mémoire. La démo Ableton Live 12 conserve ses propres exemples.
+
+Pour utiliser les fichiers de ce kit, sélectionne **Demo-REAPER.rpp** ou **Demonstration.als**, puis le dossier **Medias**. Ces extraits fictifs servent uniquement au lecteur de Raccord. Ne les ouvre pas comme projets dans une station audio.
 
 | Référence | Résultat attendu |
 | --- | --- |

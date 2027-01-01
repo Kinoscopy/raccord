@@ -1,5 +1,38 @@
 # Versions de Raccord
 
+## 1.4.0 · Bêta publique 1 · Compilation 13 · 1er janvier 2027
+
+[Télécharger Raccord 1.4.0](https://github.com/Kinoscopy/raccord/releases/tag/v1.4.0-beta.1) · [Guide illustré pour débuter (PDF)](https://github.com/Kinoscopy/raccord/releases/download/v1.4.0-beta.1/Raccord-1.4.0-Guide.pdf)
+
+La première bêta publique de la 1.4 regroupe la carte, la console analogique, les comparaisons audio et les contrôles de sauvegarde décrits ci-dessous. La mention « Bêta privée 13 » en bas de la console est le libellé d’origine de la compilation 13. Cette bêta publique conserve les exécutables testés à l’identique.
+
+- Les [essais Windows x64 et ARM64](https://github.com/Kinoscopy/raccord/actions/runs/53062896833) ont vérifié le démarrage des deux exécutables, la page servie localement, les 34 contrôles de la démo, le tube animé, la sélection d’un dossier de cinq projets fictifs et l’arrêt par **Quitter Raccord**.
+- **Carte** sous la console ouvre une [démo de cinq projets](Exemples/Carte/LISEZ-MOI.md) au démarrage ou les résultats courants après **Lancer l’analyse**. Un clic sur un projet permet de suivre ses liens directs et indirects. Un filtre permet de chercher par nom.
+- Ouvre **Mes fichiers…**, puis choisis **Dossier…** ou **Fichiers…** sous **Projets**. **Carte seule** lit jusqu’à 100 projets REAPER (`.rpp`, `.rpp-bak`) ou Live (`.als`) sans ouvrir les médias. Seule la sélection par dossier avec une base fiable fournit des indices relatifs. Raccord les sépare des chemins absolus.
+- La [simulation](Documentation/Guide.md#carte) indique quels projets dépendent du dossier d’un son ou d’un dossier parent. Elle ne modifie aucun fichier. **Bilan** présente des totaux anonymes et, sur demande, des détails qui peuvent contenir des chemins privés.
+
+## 1.4.0 · Version privée · Compilation 12 · 1er janvier 2027
+
+- La console attend le clic sur **Lancer**. Seule la démo espace ses lectures. L’aiguille suit les opérations, **Arrêt** interrompt le travail et **Lumière fixe** désactive l’animation.
+- **Mes fichiers…** ouvre la sélection. Les résumés **Sources**, **Doublons** et **Sauvegarde** renvoient à une analyse que tu peux examiner dans **Résultats**.
+- Sur Mac, la Bibliothèque s’ouvre dans une vue WebKit locale. **Projet unique** affiche la vue native et **⌘⇧B** ramène à la Bibliothèque. Le bilan se copie avec **⌘C** après sélection du texte. Le navigateur conserve le téléchargement TXT.
+
+## 1.4.0 · Version privée · Compilation 11 · 31 décembre 2026
+
+- Le mode **Bibliothèque** regroupe les références communes à plusieurs projets et indique les médias à départager.
+- La comparaison audio distingue les copies exactes, les mêmes échantillons dans des WAV PCM simples et les homonymes de contenus différents.
+- Le contrôle de sauvegarde compare les fichiers retenus dans deux dossiers. Il signale les déplacements, modifications, absences, ajouts et lectures incomplètes.
+- La [démo](Exemples/Bibliotheque/README.md) et le bilan TXT fonctionnent localement sans IA. La Bibliothèque est accessible depuis le HTML portable, l’application Mac et Windows. À cette date, la bêta publique était la **1.3.2**, compilation 9.
+
+## 1.3.3 · Version privée · Compilation 10 · 31 décembre 2026
+
+À cette date, la bêta publique était la **1.3.2**, compilation 9.
+
+- Sur Mac et Windows, le filtre tient compte de certaines formulations de prudence et des descriptions d’une sélection existante. Les consignes qui imposent un choix restent à écarter. Ces règles ne couvrent pas toutes les nuances du français.
+- La consigne adressée au modèle local précise le geste à décrire et le défaut à repérer. L’IA reste facultative. Raccord calcule la priorité et l’utilisateur décide du lien à retenir.
+- Les formats lus et le fonctionnement du HTML autonome sans modèle restent inchangés.
+- Le [protocole de test](Documentation/Verification.md) distingue la comparaison des filtres sur les mêmes textes de celle des réponses obtenues avec les deux consignes.
+
 ## 1.3.2 · Bêta publique 1 · 31 décembre 2026
 
 - [Applications et page HTML, compilation 9](https://github.com/Kinoscopy/raccord/releases/tag/v1.3.2-beta.1). [Manuel illustré pour débuter (PDF)](https://github.com/Kinoscopy/raccord/releases/download/v1.3.2-beta.1/Raccord-1.3.2-Manuel.pdf).
@@ -51,4 +84,4 @@
 
 Première version locale pour TXT, REAPER et Final Cut Pro XML. Recherche par nom, comparaison de doublons et bilan sans chemins par défaut.
 
-[Guide de vérification de la version actuelle](Documentation/Verification.md)
+[Protocole et historique des vérifications](Documentation/Verification.md)

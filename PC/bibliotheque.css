@@ -1,0 +1,128 @@
+body.shelfOpen{display:block;height:auto;min-height:100vh}
+.shelfOpen>aside,.shelfOpen>main{display:none!important}
+#openLibrary{display:flex;width:100%;justify-content:flex-start;background:#173631;border-color:#246052;color:var(--mint);gap:10px;line-height:1.26;padding:10px 12px;text-align:left}
+#openLibrary:hover{background:#1b423b}
+#openLibrary small{display:block;color:#b1dcd5;font-size:11px;margin-top:3px}
+.lb-side button{min-height:34px;padding:7px 10px}
+.lb-side .brand{margin-bottom:1px}
+.lb-scope{display:grid;gap:13px;min-width:0}
+.lb-pick{border-top:1px solid var(--line);display:grid;gap:7px;padding-top:13px;min-width:0}
+.lb-pick h3 span{color:var(--mint);font-size:11px;border:1px solid #34706b;background:#16332f;border-radius:20px;min-width:20px;line-height:18px;text-align:center}
+.lb-pick h3 small{font-size:11px;margin-left:auto}
+.lb-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lb-sub,.lb-tip{color:var(--soft);font-size:12px;line-height:1.42;overflow-wrap:anywhere}
+.lb-tip{font-size:11.5px}
+.lb-side .lb-flat{color:var(--blue);background:none;border:0;min-height:0;padding:0 2px;font-size:12px}
+#lbBack{background:none;color:var(--soft)}
+#lbBack:hover{color:var(--ink);background:var(--raised)}
+.lb-tick{display:flex;align-items:flex-start;gap:7px;font-size:12.3px;cursor:pointer;color:var(--soft)}
+.lb-tick input{min-width:14px;height:14px;margin:2px 0;accent-color:var(--mint)}
+#lbDistinctLabel{color:var(--gold)}
+.lb-side #lbRun{min-height:40px}
+.lb-sidefoot{display:grid;gap:12px;margin-top:auto}
+.lb-sidefoot .flex{font-size:11.6px}
+#lbDocNames{max-height:160px;overflow:auto;padding:6px 0}
+#lbDocNames>div{overflow-wrap:anywhere;font-size:12px;padding:3px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+#lbDocNames button{font-size:11px;padding:0;border:none;color:var(--red);background:transparent}
+.lb-pick summary{font-size:12px;color:var(--blue)}
+#lbResults{display:grid;gap:16px}
+#lbStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+#lbStats button{padding:15px 15px 13px;border-radius:12px;display:grid;grid-template-columns:1fr auto;justify-items:start;gap:5px;text-align:left;background:var(--panel);border-color:#424a42}
+#lbStats button:hover{border-color:var(--mint);background:var(--raised)}
+#lbStats button svg{height:21px;width:21px;align-self:center}
+#lbStats b{font-size:clamp(21px,2.25vw,32px);line-height:1.12;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+#lbStats span,#lbStats small{grid-column:span 2}
+#lbStats span{color:var(--ink);font-size:13px}
+#lbStats small{line-height:1.22}
+.lb-tabs{display:flex;gap:clamp(12px,2vw,30px);flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.lb-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--soft);background:none;padding:10px 0;font-size:14px}
+.lb-tabs button[aria-pressed=true]{color:var(--mint);border-bottom-color:currentColor}
+.lb-tabs button:hover:enabled{color:var(--ink);background:transparent}
+.lb-tabs button small{border-radius:5px;padding:1px 5px;background:#2f423b}
+#lbAnalysis{display:grid;gap:5px}
+#lbAnalysis h2{font-size:18px;letter-spacing:-.3px}
+#lbAnalysis p{font-size:13px;color:var(--soft)}
+.lb-filter{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.lb-filter>*{font-size:13px;padding:9px 12px;background:var(--panel);max-width:100%}
+.lb-filter input{flex:2 1 200px}
+.lb-filter select{flex:1 1 145px}
+#lbRows{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lb-row{padding:12px 16px;border-top:1px solid #3d4641;overflow-wrap:anywhere;background:#142021}
+.lb-row:first-child{border-top:none}
+.lb-row:nth-child(even){background:var(--panel)}
+.lb-row summary, .lb-pick summary{cursor:pointer;list-style:none}
+.lb-row summary::-webkit-details-marker{display:none}
+.lb-row summary{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px}
+.lb-row summary:hover b,.lb-row[open] summary b{color:var(--mint)}
+.lb-row summary:before{content:'›';font-size:22px;font-weight:400;color:var(--soft);text-align:center;line-height:1}
+.lb-row[open] summary:before{transform:rotate(90deg)}
+.lb-row b{font-size:14px}
+.lb-row small{display:block;margin-top:2px;font-size:12.4px}
+.lb-label{font-size:11.7px;font-weight:650;line-height:1.3;padding:5px 9px;border-radius:7px;color:var(--blue);background:#193149;max-width:190px}
+.lb-label.ok{background:#153730;color:var(--mint)}
+.lb-label.care{background:#382c1e;color:var(--gold)}
+.lb-label.bad{background:#3e252a;color:#ffaea8}
+.lb-row ul{padding:1px 0 0 28px;margin:9px 0 0;list-style:none;max-height:260px;overflow:auto}
+.lb-row li{font-size:13px;padding:6px 0;color:#e6e5d7;border-top:1px solid #3c4640}
+.lb-row li>span{display:block;color:var(--soft);font-size:11.4px;line-height:1.45}
+.lb-row li bdi{user-select:text}
+.lb-empty{padding:24px;color:var(--soft);text-align:center}
+#lbPages{font-size:12px;color:var(--soft)}
+#lbFoot{line-height:1.55}
+.lb-meter{display:flex;gap:3px;height:9px;border-radius:7px;overflow:hidden;margin:5px 0}
+.lb-meter span{min-width:4px}
+.lb-dialog{width:min(630px,95vw);max-height:85vh;overflow:auto}
+.lb-dialog h2{font-size:21px}
+#lbPreview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--panel);font:13px/1.5 ui-monospace,monospace}
+
+body.shelfOpen{background:radial-gradient(ellipse at 50% 35%,#292a24,#101615 85%);color:#e9e3ce;--base:#111815;--panel:#1a2522;--raised:#29372f;--line:#48544b;--mint:#9ae3bf;--gold:#ffcf80;--soft:#bebfb0;--blue:#b1dacf;--ink:#f6ead3;--red:#ffa48b;}
+#library{display:grid;align-items:center;min-height:100vh;min-height:100dvh;padding:14px clamp(6px,2.1vw,36px);width:100%;margin:auto}
+.lb-stage{width:min(100%,1080px);min-width:0;margin:auto;display:grid;justify-items:stretch;gap:12px;grid-template-columns:minmax(0,1fr)}
+#raccord-valve{outline:none}
+#raccord-valve .rv-select button{justify-content:flex-start}
+#raccord-valve .rv-key{flex:1}
+#raccord-valve .rv-power{gap:0}
+#raccord-valve .rv-select button:focus-visible,#raccord-valve .rv-power:focus-visible{outline-offset:1px}
+#raccord-valve .rv-result span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#raccord-valve .rv-result small{flex-shrink:0;max-width:60%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#raccord-valve .rv-glass output{min-width:0}
+#raccord-valve .rv-lamp b{font:inherit}
+#raccord-valve .rv-gauge{min-width:0}
+#raccord-valve .rv-line output{line-height:1.13}
+#raccord-valve .rv-power:disabled{opacity:.68}
+#raccord-valve .rv-maker h2{color:#f3e5c4}
+.lb-dock{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 4px}
+.lb-gap{flex:1}
+.lb-dock button,.lb-dialog button:not(.lb-flat):not(.primary){background:linear-gradient(#3d433e,#2c302b);border:1px solid #52564c;border-radius:6px;color:#e8e4d3;box-shadow:0 2px 3px #0006,inset 0 1px #ffffff13;min-height:36px;font-size:13px}
+.lb-dock button.brass,#lbDetails:enabled,.lb-dialog button.primary{background:linear-gradient(#edd9ae,#caae7e);color:#2c2313;border-color:#f0d7a4}
+.lb-dock button:hover:enabled,.lb-dialog button:hover:enabled{filter:brightness(1.16)}
+.lb-strip{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px 16px;padding:1px 5px 0;color:#b9b6a8;font-size:12px}
+#lbBanner{color:#dfc493}
+#lbError,#lbSelectionError{padding:9px 12px;border:1px solid #73573a;border-radius:6px;color:#ffddae;background:#372d20;font-size:13px;margin:6px 0}
+#lbRunning{display:none}
+.lb-dialog{padding:22px;border-radius:16px;border:1px solid #796c52;box-shadow:inset 0 1px 2px #fff3,0 14px 70px #000b;background:linear-gradient(154deg,#29332e,#131d1a);color:var(--ink);max-height:92vh;max-height:92dvh}
+.lb-dialog::backdrop{background:#080b09c9;backdrop-filter:blur(4px)}
+.lb-dialog p{margin:12px 0;line-height:1.47;color:#deddd1}
+.lb-dialog b{color:var(--ink)}
+#lbSelection .lb-side{display:block;margin-top:12px;padding:0}
+#lbSelection .lb-scope{gap:11px}
+#lbSelection .lb-pick{padding-top:10px;gap:5px}
+#lbSelection .lb-sub{color:#cdd3c5}
+#lbSelection #lbRun{min-height:39px}
+#lbResultPanel{width:min(1030px,96vw)}
+#lbResultPanel .lb-work{display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
+#lbResultPanel .lb-work>.flex,#lbSelection>.flex{position:sticky;top:-22px;z-index:2;background:#222e28;border-bottom:1px solid var(--line);margin:-22px -22px 0;padding:16px 22px}
+#lbSubtitle{margin:3px 0 0}
+#lbAnalysis p{margin:2px 0}
+#lbResultPanel #lbStats button{background:#13201d;box-shadow:inset 0 1px 2px #0005}
+#lbResultPanel #lbTabs button{background:none;border:0;border-bottom:2px solid transparent;box-shadow:none;border-radius:0;color:#ccc8ba}
+#lbResultPanel #lbTabs button[aria-pressed=true]{color:var(--mint);border-bottom-color:currentColor}
+#lbResults{gap:13px;grid-template-columns:minmax(0,1fr)}
+#lbPreview{-webkit-user-select:text;user-select:text;cursor:text}
+#lbPreview:focus{outline:2px solid var(--mint)}
+@media(max-height:800px) and (min-width:840px){.lb-stage{max-width:max(800px,calc((100dvh - 135px)*1.58))}#library{padding-block:8px}.lb-dock{gap:6px}.lb-dock button{padding-inline:10px}}
+@media(max-width:985px){#lbStats{grid-template-columns:repeat(2,minmax(0,1fr))}.lb-tabs{gap:8px 18px}#lbStats button{padding:12px}.lb-dock button{padding:7px 9px}.lb-gap{display:none}.lb-dock{justify-content:center}}
+@media(max-width:755px){#library{padding:7px}.lb-strip{justify-content:center}.lb-strip span:last-child{display:none}.lb-dock{gap:6px;justify-content:center}.lb-dock button{flex-grow:1}.lb-tabs button{font-size:13px}.lb-row{padding:10px}.lb-row summary{grid-template-columns:14px minmax(0,1fr)}.lb-row summary .lb-label{grid-column:2;justify-self:start}.lb-tabs{gap:3px 15px}.lb-dialog{padding:13px}.lb-dialog h2{font-size:18px}#lbResultPanel .lb-work>.flex,#lbSelection>.flex{top:-13px;margin:-13px -13px 0;padding:11px 13px}#lbStats b{font-size:19px}#lbStats button svg{height:16px;width:16px}}
+@container(max-width:606px){#raccord-valve .rv-select button{justify-content:center}}
+@media(max-width:480px){.lb-dock button svg{display:none}.lb-dock button{font-size:12px}.lb-dock{padding:0}.lb-strip{font-size:11px}#lbStats button svg{display:none}#lbStats small{font-size:11px}.lb-dialog{width:98vw}.lb-sub{font-size:11px}.lb-tip{font-size:11px}}
+.lb-dock button{transition:filter .12s}

@@ -13,6 +13,6 @@ struct ExplanationTests {
                 count += 1
             }
         }
-        print("\(count) contrôles du filtre 1.3.2 réussis sur les cas communs Mac et Windows.")
+        print("\(count) contrôles du filtre 1.4.0 réussis sur les cas communs Mac et Windows.")
     }
 }

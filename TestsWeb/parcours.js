@@ -1,3 +1,8 @@
+// Le lancement ouvre la bibliothèque. Vérifier ensuite le mode projet unique.
+if(document.body.classList.contains('shelfOpen')){
+ for(let n=0;n<200&&document.getElementById('lbBack').disabled;n++)await new Promise(r=>setTimeout(r,25));
+ document.getElementById('lbBack').click();
+}
 let checks=0;
 const check=(v,l)=>{if(!v)throw Error(l); checks++};
 const by=id=>document.getElementById(id);

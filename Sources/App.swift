@@ -13,25 +13,37 @@ struct RaccordApp: App {
 
     var body: some Scene {
         Window("Raccord", id: "principal") {
-            Dashboard(model: model).frame(minWidth: 970, minHeight: 650)
+            RaccordHome(model: model).frame(minWidth: 970, minHeight: 650)
         }
-        .defaultSize(width: 1110, height: 790)
+        .defaultSize(width: 1220, height: 840)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Choisir un fichier…") { model.load(folder: false) }
+                Button("Projet unique et modèle local") { model.libraryVisible = false }
+                    .keyboardShortcut("1", modifiers: [.command, .shift])
+                    .disabled(model.operation != nil || model.message != nil)
+                Button("Ouvrir un projet unique…") {
+                    model.libraryVisible = false
+                    model.load(folder: false)
+                }
                     .keyboardShortcut("o")
                     .disabled(model.operation != nil || model.message != nil)
                 Button("Choisir un dossier…") { model.load(folder: true) }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
-                    .disabled(model.project.isEmpty || model.demo || model.operation != nil || model.message != nil)
+                    .disabled(model.libraryVisible || model.project.isEmpty || model.demo || model.operation != nil || model.message != nil)
                 Divider()
-                Button("Démo Ableton Live 12") { model.reset(example: true) }
+                Button("Bibliothèque") { model.libraryVisible = true }
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
                     .disabled(model.operation != nil || model.message != nil)
-                Button("Démo REAPER") { model.showReaperDemo() }
+                Button("Ouvrir la bibliothèque dans le navigateur") { model.openLibraryInBrowser() }
+                    .disabled(model.operation != nil || model.message != nil)
+                Divider()
+                Button("Démo Ableton Live 12") { model.libraryVisible = false; model.reset(example: true) }
+                    .disabled(model.operation != nil || model.message != nil)
+                Button("Démo REAPER") { model.libraryVisible = false; model.showReaperDemo() }
                     .disabled(model.operation != nil || model.message != nil)
             }
             CommandGroup(replacing: .help) {
-                Button("Mode d’emploi de Raccord") { model.message = .help }
+                Button("Mode d’emploi de Raccord") { model.libraryVisible = false; model.message = .help }
                     .disabled(model.message != nil || model.operation != nil)
             }
         }

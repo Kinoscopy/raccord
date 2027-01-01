@@ -326,7 +326,7 @@ func (p priority) explanationPrompt() string {
 	if p.excluded && p.reason != allTaken {
 		fact += "\nLes emplacements déjà retenus ailleurs sont exclus du calcul."
 	}
-	return fact + "\nÉcris une seule phrase de trente mots maximum, sans titre. Commence par « Comparer » ou « Écouter ». Décris un geste précis dans le logiciel et ce qu’il permet de repérer dans le son, l’image, la durée ou la forme d’onde. Ne répète ni le constat, ni les précautions, ni la priorité."
+	return fact + "\nÉcris une seule phrase en français, sans titre ni guillemets, en vingt mots maximum. Commence exactement par Comparer ou Écouter. Décris un geste suivi de « pour repérer » et d’un seul défaut observable par ce geste. Associe les durées à une coupure, les formes d’onde à un décalage ou l’écoute à un bruit. Ne nomme aucun fichier. Arrête la phrase au défaut. Évite toute décision, tout classement, toute action sur les fichiers et tout rappel du constat ou de l’avertissement."
 }
 
 func (a localAPI) ask(ctx context.Context, provider, model string, clues []Clue) (string, error) {
@@ -426,15 +426,23 @@ var disallowedExplanation = []*regexp.Regexp{
 	regexp.MustCompile(`(^|[^a-z])(piste|prise|fichier|emplacement|option) (numero |lettre )?([b-z]|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt)([^a-z]|$)`),
 	regexp.MustCompile(`(^|[^a-z])j['’]|(^|[^a-z])(la bonne (piste|prise|version)|le bon (fichier|media|emplacement)|est (bien |certainement )?(le meme|la meme|identique|l['’]original|confirme|authentique)|sont (bien )?(identiques|les memes|confirmes)|avec certitude|sans (aucun )?doute|a coup sur|garantie?|prouve que|confirme que|correspond forcement)([^a-z]|$)`),
     regexp.MustCompile(`(^|[^a-z])(piste|prise|fichier|option|emplacement) (du haut|du bas|de droite|de gauche|a droite|a gauche)([^a-z]|$)|(^|[^a-z])(inutile de (verifier|comparer|controler)|pas besoin de (verifier|comparer|controler)|aucune verification n['’]est (necessaire|utile)|est (forcement|certainement) (la bonne|le bon)|choisis|selectionne|retiens|retenez|validez|confirmez|cliquez?|supprimez?|effacez?|deplacez?|renommez?|remplacez?|telechargez?|installez?|executez?)([^a-z]|$)|(^|[^a-z])(gard(e|er|ez)|valid(e|er|ez)|confirm(e|er|ez)|associ(e|er|ez)|reli(e|er|ez)|adopt(e|er|ez)|li(e|er|ez)|ouvr(e|ir|ez))(-l(a|e|es)| (plutot |maintenant )?((la|le|les|cette|ce|ces|cet|une|un) (piste|prise|fichier|emplacement|option|version|media)s?|celui|celle))([^a-z]|$)|(^|[^a-z])(la |le |les )(valider|confirmer|garder|retenir|choisir|associer|relier)([^a-z]|$)`),
+	regexp.MustCompile(`(^|[^a-z])(favoris(e|ez|er|ons)|opte(ra|ras|rons|rez|ront)|retient|retenons|retiendra(i|s|it|ient|is|ons|ez|nt)?|conserv(e|ez|er|ons)|adopt(e|ez|er|ons)|prendr(e|a|ez|ons)|prenons|tranch(e|ez) en faveur de|a garder|ne (garde|gardez|garder|conserve|conservez|conserver) que|gard(e|er|ez) (uniquement|seulement|la plus|le plus)|remplacer (la|le|les|cette|ce)|garde[-‐‑]l(a|e|es))([^a-z]|$)`),
 }
 
-// Seule la règle des impératifs admet une exception. Une phrase entière doit
+// Exception pour les impératifs de vérification. Une phrase entière doit
 // décrire un contrôle précis. Une suite de mots ou une seconde phrase reste vérifiée.
 var verificationSentence = regexp.MustCompile(`^(puis |ensuite )?((verifie|compare|controle|examine)z? (la duree|les durees|le format|les formats|le son|la forme d['’]onde|les formes d['’]onde|les metadonnees|la frequence d['’]echantillonnage|le nombre de canaux|le dossier parent|les dossiers parents|le chemin d['’]origine|les chemins d['’]origine)( du media| des medias| du fichier| des fichiers| des prises| des extraits)?|ecoutez? (un extrait|les extraits|le son|un passage|les prises|chaque extrait|chaque prise|les enregistrements))( dans (le|ton|votre) logiciel)?$`)
+
+// Seule une phrase complète et bornée peut décrire une sélection passée
+// ou une abstention. Aucun verbe n’est supprimé du texte présenté.
+var descriptiveCheck = regexp.MustCompile(`^((comparer (la duree|les durees)( des (fichiers|medias|extraits)( (deja )?(selectionnes|choisis))?| des (prises|pistes|versions)( (deja )?(selectionnees|choisies))?)? (pour|afin de) (reperer|detecter|identifier|deceler) (une (coupure|coupe|prise tronquee|difference de longueur)|un (ecart|ecart de duree|extrait tronque)))|(comparer les formes d['’]onde( des (fichiers|medias|extraits)( (deja )?(selectionnes|choisis))?| des (prises|pistes|versions)( (deja )?(selectionnees|choisies))?)? (pour|afin de) (reperer|detecter|identifier|deceler) (un (decalage|silence|pic)|une (coupure|coupe|difference de niveau)))|(ecouter (le debut|la fin|un passage|le son|un extrait|les extraits|chaque prise)( des (fichiers|medias|extraits)( (deja )?(selectionnes|choisis))?| des (prises|pistes|versions)( (deja )?(selectionnees|choisies))?)? (pour|afin de) (reperer|detecter|identifier|deceler) (une (coupure|coupe|syllabe coupee|voix differente|difference de voix|saturation)|un (bruit|bruit de fond|silence|decalage|clic|mot coupe))))(,? sans ((choisir|selectionner|retenir) (de (prise|piste|version|fichier|media)|entre les (prises|pistes|versions|fichiers))|privilegier (une (prise|piste|version)|un (fichier|media))|faire de (choix|selection)))?[.]?$`)
 
 func blockedExplanationRule(index int, folded string) bool {
 	pattern := disallowedExplanation[index]
 	if !pattern.MatchString(folded) {
+		return false
+	}
+	if (index == 1 || index == 5) && descriptiveCheck.MatchString(checkedTypography(folded)) {
 		return false
 	}
 	if index != 2 {

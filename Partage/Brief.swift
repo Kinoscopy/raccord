@@ -92,6 +92,6 @@ struct ComparisonBrief: Codable, Equatable, Sendable {
 
     var text: String? {
         guard clues.count <= Self.maximum, let result else { return nil }
-        return result.context + "\nÉcris une seule phrase de trente mots maximum, sans titre. Commence par « Comparer » ou « Écouter ». Décris un geste précis dans le logiciel et ce qu’il permet de repérer dans le son, l’image, la durée ou la forme d’onde. Ne répète ni le constat, ni les précautions, ni la priorité."
+        return result.context + "\nÉcris une seule phrase en français, sans titre ni guillemets, en vingt mots maximum. Commence exactement par Comparer ou Écouter. Décris un geste suivi de « pour repérer » et d’un seul défaut observable par ce geste. Associe les durées à une coupure, les formes d’onde à un décalage ou l’écoute à un bruit. Ne nomme aucun fichier. Arrête la phrase au défaut. Évite toute décision, tout classement, toute action sur les fichiers et tout rappel du constat ou de l’avertissement."
     }
 }

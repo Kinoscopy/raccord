@@ -1,0 +1,35 @@
+<dialog id="cmDialog" class="lb-dialog" aria-labelledby="cmTitle">
+ <div class="cm-frame">
+  <header class="cm-top">
+   <div><small id="cmContext"></small><h2 id="cmTitle">Carte des projets</h2></div>
+   <div class="flex wrap"><button id="cmExample">Exemple à 5 projets</button><button data-dismiss>Fermer</button></div>
+  </header>
+  <div id="cmInfo" role="status"></div>
+  <div id="cmBody">
+   <div class="cm-row"><label for="cmFocus">Projet de départ</label><select id="cmFocus"></select></div>
+   <div id="cmBoard">
+    <div id="cmGraph"></div>
+    <div class="cm-legend"><span>● Sélection</span><span>━ Lien direct</span><span>┄ Lien indirect</span></div>
+   </div>
+   <div id="cmSummary" aria-live="polite"></div>
+   <details id="cmPaths"><summary id="cmPathTitle"></summary><div id="cmEdges"></div></details>
+   <div id="cmOthers"><small>Autres projets</small><div class="flex wrap" id="cmList"></div></div>
+   <section id="cmFinder">
+    <div class="cm-row"><h3><label for="cmQuery">Qui utilise ce fichier ?</label></h3>
+     <input id="cmQuery" type="search" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Nom du son ou du dossier…">
+    </div>
+    <div class="cm-row"><div id="cmFilter" role="group" aria-label="Afficher les fichiers">
+     <button value="shared">Partagés</button><button value="here">Projet choisi</button><button value="all">Tous</button>
+    </div><small id="cmCount" aria-live="polite"></small></div>
+    <div id="cmImpact" hidden>
+     <div class="cm-row"><b><label for="cmFolder">Si ce dossier devenait indisponible…</label></b><button id="cmDismiss">Fermer la simulation</button></div>
+     <select id="cmFolder"></select><div id="cmLoss" role="status"></div><div id="cmPeople"></div>
+     <small>Estimation d’après les chemins cités, sous-dossiers compris. Aucune action sur le disque.</small>
+    </div>
+    <div id="cmMedia"></div>
+    <div class="flex" id="cmPages"><button id="cmPrev">Précédent</button><button id="cmNext">Suivant</button></div>
+   </section>
+   <div class="cm-foot">Un chemin commun peut être ancien. Les chemins relatifs restent des indices. Aucune déduction à partir d’un nom seul ou d’une copie identique ailleurs. Un projet sans lien détecté peut encore dépendre de fichiers extérieurs.</div>
+  </div>
+ </div>
+</dialog>
