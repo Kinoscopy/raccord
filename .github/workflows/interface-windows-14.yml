@@ -1,0 +1,552 @@
+name: Raccord 1.4 - Interface et exécutables Windows
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/interface-windows-14.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  interface:
+    name: Interface et EXE / ${{ matrix.arch }}
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && github.event.before == '2a5fa5a9fe5af81febb5c2750ad877ce6457e001'
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: X64
+          - os: windows-11-arm
+            arch: ARM64
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.arch }}
+      PYTHONUTF8: '1'
+    steps:
+      - name: Vérifier le ZIP du brouillon sans le publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          from pathlib import Path
+          import hashlib, json, os, sys, urllib.request, urllib.parse, urllib.error
+
+          class SafeDownloads(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  url=urllib.parse.urlparse(newurl)
+                  if url.scheme!='https' or not (url.hostname or '').endswith('.githubusercontent.com'):
+                      raise ValueError('redirect')
+                  # Never pass the GitHub credential on to a storage host.
+                  return urllib.request.Request(newurl)
+
+          def download():
+              label,size,sha={
+                'X64':('x64',3414290,'3aafd84dc49d8bd5ddc20800c77ea70237cf01fcd61d737407cc3646ee0fae2a'),
+                'ARM64':('ARM64',3070041,'043d956f48593f8f81612abaff76c58c653d10c633a413055c8b1940498b986d')
+              }[os.environ['TARGET']]
+              base='https://api.github.com/repos/Kinoscopy/raccord/releases/'
+              client=urllib.request.build_opener(SafeDownloads())
+              token=os.environ.pop('GH_TOKEN')
+              def get(path,mime,limit):
+                  req=urllib.request.Request(base+path,headers={'Accept':mime,'User-Agent':'Raccord-Windows-test'})
+                  req.add_unredirected_header('Authorization','Bearer '+token)
+                  with client.open(req,timeout=45) as response:
+                      if response.status!=200: raise ValueError('download')
+                      return response.read(limit+1)
+              info=json.loads(get('505972025','application/vnd.github+json',200000))
+              if info.get('draft') is not True or info.get('id')!=505972025: raise ValueError('draft')
+              files=[f for f in info['assets'] if f['name']=='Raccord-1.4.0-beta-Windows-'+label+'.zip']
+              if len(files)!=1 or files[0]['size']!=size or files[0]['state']!='uploaded':
+                  raise ValueError('package')
+              data=get('assets/'+str(int(files[0]['id'])),'application/octet-stream',size)
+              if len(data)!=size or hashlib.sha256(data).hexdigest()!=sha: raise ValueError('content')
+              with Path('test.zip').open('xb') as f: f.write(data)
+              print('INPUT verified draft ZIP',label)
+          try:
+              download()
+          except urllib.error.HTTPError as error:
+              sys.exit('INPUT unavailable HTTP '+str(error.code))
+          except Exception as error:
+              sys.exit('INPUT unavailable '+type(error).__name__)
+      - name: Tester le lancement, la démo, les projets Live et REAPER et la fermeture
+        shell: python
+        run: |
+          from pathlib import Path
+          import os, sys, json, shutil, socket, time, urllib.request, urllib.error, subprocess
+          import hashlib, struct, zipfile, re, tempfile
+
+
+          # All inputs are fixed. Never print the temporary download location or local session URL.
+          packages={
+              'X64': ('x64',0x8664,3414290,
+                 '3aafd84dc49d8bd5ddc20800c77ea70237cf01fcd61d737407cc3646ee0fae2a',
+                 'b755cc605beb66da81f17e8d46088e6d13e6019a6dcabb275ba2eb6f4aba4982'),
+              'ARM64': ('ARM64',0xaa64,3070041,
+                 '043d956f48593f8f81612abaff76c58c653d10c633a413055c8b1940498b986d',
+                 '54e8672eb6cc97e4bd476b00ac02fad7f8205da3e1961d2a7dc87881ab6d4c38')
+          }
+          ui_sha='a2033d08957896be679769731931b4553cbfd5221a4db5d9af75bd3172bd1e32'
+          def digest(b):
+              return hashlib.sha256(b).hexdigest()
+          def require(value, label):
+              if not value: raise ValueError(label)
+          def verify(archive,target):
+              label,cpu,size,zip_sha,exe_sha=packages[target]
+              require(archive.stat().st_size==size and digest(archive.read_bytes())==zip_sha,'archive')
+              with zipfile.ZipFile(archive) as z:
+                  require(sorted(z.namelist())==['A lire.txt','LICENCE-Go.txt','Raccord.exe'] and not z.testzip(),'entries')
+                  exe=z.read('Raccord.exe')
+              require(digest(exe)==exe_sha and exe[:2]==b'MZ','image')
+              offset=struct.unpack_from('<I',exe,0x3c)[0]
+              require(exe[offset:offset+4]==b'PE\0\0' and struct.unpack_from('<H',exe,offset+4)[0]==cpu,'cpu')
+              require(struct.unpack_from('<H',exe,offset+24+68)[0]==2,'subsystem')
+              require('1.4.0.13'.encode('utf-16-le') in exe,'version')
+              start=exe.index(b'<!doctype html>\n<html lang="fr">')
+              finish=exe.index(b'</html>',start)+len(b'</html>')
+              ui=next((exe[start:finish+i] for i in [0,1,2] if digest(exe[start:finish+i])==ui_sha),None)
+              require(ui is not None,'embedded page')
+              return exe,ui
+          def compact(data):
+              return json.dumps(data,ensure_ascii=True,separators=(',',':'))
+
+
+          from xml.etree import ElementTree as ET
+          import gzip
+          def samples():
+              suite = {}
+              def add(path, *refs, raw=None):
+                  assert path not in suite
+                  if raw is not None:
+                      data = raw
+                  elif path.lower().endswith('.als'):
+                      root = ET.Element('Ableton')
+                      tracks = ET.SubElement(ET.SubElement(root, 'LiveSet'), 'Tracks')
+                      for ref in refs:
+                          track = ET.SubElement(tracks, 'AudioTrack')
+                          f = ET.SubElement(ET.SubElement(track, 'SampleRef'), 'FileRef')
+                          absolute = ref.startswith('/') or re.match(r'^[A-Za-z]:[\\/]', ref)
+                          ET.SubElement(f, 'Path' if absolute else 'RelativePath', Value=ref)
+                      data = gzip.compress(ET.tostring(root, encoding='utf-8', xml_declaration=True), mtime=0)
+                  else:
+                      lines = ['<REAPER_PROJECT 0.1 "7.0" 0']
+                      for ref in refs:
+                          track = ref.replace('\\','/').rsplit('/',1)[-1].rsplit('.',1)[0]
+                          lines.extend(['  <TRACK','    NAME "' + track + '"','    <ITEM',
+                                        '      POSITION 0','      LENGTH 1','      <SOURCE WAVE',
+                                        '        FILE "' + ref + '"','      >','    >','  >'])
+                      data = ('\n'.join(lines+['>'])+'\n').encode()
+                  suite[path] = (data, list(dict.fromkeys(refs)) if raw is None else None)
+
+              s = '/Volumes/Fictif/Albums/Sillage/'
+              t = '/Volumes/Fictif/Albums/Traverse/'
+              add('Projets/Sillage/Aube.als', s+'Mer.wav')
+              add('Projets/Sillage/Nord.rpp', s+'Mer.wav', s+'Pluie.wav')
+              add('Projets/Sillage/Rive.als', s+'Pluie.wav')
+              add('Projets/Traverse/Clair.rpp-bak', t+'Copie de pluie.wav')
+              add('Projets/Traverse/Solo.rpp', t+'Pluie.wav')
+
+              return suite
+
+
+          def browser():
+              global root
+              for kind, var, exe, options, prefix in [
+                  ('chrome','CHROMEWEBDRIVER','chromedriver.exe','goog:chromeOptions','goog'),
+                  ('MicrosoftEdge','EDGEWEBDRIVER','msedgedriver.exe','ms:edgeOptions','ms')]:
+                  driver = shutil.which(exe) or str(Path(os.getenv(var,'-')) / exe)
+                  if not Path(driver).is_file(): continue
+                  with socket.socket() as sock:
+                      sock.bind(('127.0.0.1',0))
+                      port=sock.getsockname()[1]
+                  root='http://127.0.0.1:'+str(port)
+                  proc=subprocess.Popen([driver,'--port='+str(port)], stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      for _ in range(60):
+                          try:
+                              if send('/status',timeout=1)['ready']:break
+                          except OSError:time.sleep(.2)
+                      args=['--headless=new','--no-first-run','--disable-background-networking','--window-size=1280,900']
+                      caps={'browserName':kind,options:{'args':args}}
+                      session=send('/session',{'capabilities':{'alwaysMatch':caps}})
+                      print('Browser',kind,session['capabilities']['browserVersion'],flush=True)
+                      return proc,'/session/'+session['sessionId'],prefix
+                  except Exception:
+                      proc.terminate()
+                      print('Driver unavailable:',kind)
+              raise RuntimeError('No matching browser/driver on this runner')
+
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def send(endpoint, data=None, method=None, timeout=60):
+              body=None if data is None else compact(data).encode('ascii')
+              req=urllib.request.Request(root+endpoint,data=body,method=method,headers={'Content-Type':'application/json'})
+              with opener.open(req,timeout=timeout) as response:
+                  return json.load(response)['value']
+
+          def load_files(source):
+              # Use a genuine folder input in a new, empty browser profile.
+              def cdp(method,**params):
+                  return send(sid+'/'+prefix+'/cdp/execute',{'cmd':method,'params':params})
+              node=cdp('DOM.getDocument')['root']['nodeId']
+              entry=cdp('DOM.querySelector',nodeId=node,selector='#lbBatch')['nodeId']
+              cdp('DOM.setFileInputFiles',nodeId=entry,files=[str(source.resolve())])
+              limit=time.monotonic()+15
+              while time.monotonic()<limit:
+                  n=send(sid+'/execute/sync',{'script':'return document.getElementById("lbDocNames").children.length','args':[]})
+                  if n==5:return
+                  time.sleep(.15)
+              raise RuntimeError('Directory selection did not supply the expected 5 test files')
+
+
+
+          def listen_port(app):
+              script=r"""
+          $ErrorActionPreference='Stop'
+          $owner=[int]$args[0]
+          $limit=(Get-Date).AddSeconds(25)
+          do {
+              $bound=@(Get-NetTCPConnection -OwningProcess $owner -State Listen -ErrorAction SilentlyContinue)
+              if ($bound.Count -gt 0) { break }
+              Start-Sleep -Milliseconds 250
+          } while ((Get-Date) -lt $limit)
+          if ($bound.Count -ne 1 -or $bound[0].LocalAddress -ne '127.0.0.1') { throw 'Expected a single local listener' }
+          [Console]::WriteLine($bound[0].LocalPort)
+          """
+              code='& { '+script+' } '+str(app.pid)
+              p=subprocess.run(['pwsh','-NoProfile','-NonInteractive','-Command',code],
+                  capture_output=True,timeout=42)
+              require(p.returncode==0 and p.stdout.strip().isdigit() and app.poll() is None,'localhost listener')
+              return int(p.stdout.strip())
+          def check_root(port):
+              try:
+                  with opener.open('http://127.0.0.1:%d/'%port,timeout=5):
+                      raise ValueError('root must be closed')
+              except urllib.error.HTTPError as error:
+                  require(error.code==404 and error.headers.get('Cache-Control')=='no-store'
+                          and error.headers.get('Referrer-Policy')=='no-referrer','privacy headers')
+                  error.close()
+
+          def address_bar(port):
+              # The disposable runner's newly opened Raccord window. Read only the URL
+              # matching this test's exact loopback port. Never log the session URL.
+              ui=r"""
+          $ErrorActionPreference='Stop'
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          $expected='127.0.0.1:'+([string]$args[0])+'/'
+          $limit=(Get-Date).AddSeconds(15)
+          do {
+              foreach ($b in @(Get-Process -Name chrome,msedge,firefox -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like '*Raccord*'})) {
+                  try {
+                      $w=[Windows.Automation.AutomationElement]::FromHandle($b.MainWindowHandle)
+                      $cond=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit)
+                      $edits=$w.FindAll([Windows.Automation.TreeScope]::Descendants,$cond)
+                      foreach ($edit in $edits) {
+                          $value=$null
+                          if (!$edit.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$value)) {continue}
+                          $address=$value.Current.Value -replace '^http://',''
+                          if ($address.StartsWith($expected)) { [Console]::WriteLine($address); return }
+                      }
+                  } catch { continue }
+              }
+              Start-Sleep -Milliseconds 400
+          } while ((Get-Date) -lt $limit)
+          """
+              attempt=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command','& { '+ui+' } '+str(port)],
+                  capture_output=True,timeout=28)
+              address=attempt.stdout.strip().decode('ascii','ignore')
+              if not re.fullmatch(r'127\.0\.0\.1:'+str(port)+r'/[a-zA-Z0-9]{20,60}/?',address):
+                  return None
+              return 'http://'+address.rstrip('/')+'/'
+
+          def run_js(js):
+              body=("const finish=arguments[arguments.length-1];(async()=>{\n"+js+
+                    "\n})().then(r=>finish({ok:true,data:r})).catch(e=>finish({ok:false,code:String(e.message)}));")
+              value=send(sid+'/execute/async',{'script':body,'args':[]},timeout=100)
+              if not value or not value.get('ok'):
+                  label=str((value or {}).get('code',''))
+                  if re.fullmatch(r'WIN_[A-Z_]{1,40}',label) or label in {
+                          'folder','disk selection','edges','track','folder simulation','parent simulation',
+                          'report totals','details','target PC','quit'}:
+                      print('UI check failed:',label)
+                  raise ValueError('UI test failed')
+              return value['data']
+
+
+          demo=r'''
+          // Corps de fonction asynchrone WebDriver. Uniquement les commandes de la démo.
+          // Aucun appel au moteur, aucune modification de l’horloge ou des entrées de fichier.
+          'use strict';
+          let stage = 'WIN_START';
+          try {
+            let checks = 0;
+            const one = selector => document.querySelector(selector);
+            const numberOf = selector => document.querySelectorAll(selector).length;
+            const text = selector => one(selector).textContent.replace(/\s+/gu, ' ').trim();
+            const shown = selector => {
+              const node = one(selector);
+              return !!node && node.getClientRects().length > 0 && getComputedStyle(node).visibility === 'visible';
+            };
+
+            function check(id, test) {
+              stage = id;
+              if (!test()) throw Error();
+              checks++;
+            }
+            async function wait(id, test, timeout = 5000) {
+              stage = id;
+              const end = performance.now() + timeout;
+              while (!test()) {
+                if (performance.now() >= end) throw Error();
+                await new Promise(resolve => setTimeout(resolve, 55));
+              }
+              checks++;
+            }
+            function press(id, selector) {
+              stage = id;
+              const btn = one(selector);
+              if (!(btn instanceof HTMLButtonElement) || btn.disabled || !shown(selector)) throw Error();
+              btn.click();
+            }
+
+            const gauge = () => Number(one('#raccord-valve [role="progressbar"]').getAttribute('aria-valuenow'));
+            const glow = () => Number(getComputedStyle(one('#raccord-valve .rv-bore'), '::before').opacity);
+            const active = () => !!one('#raccord-valve[data-live]') && glow() > 0.5;
+            const idle = () => !one('#raccord-valve[data-live]') && glow() < 0.01;
+            const noMap = () => !shown('#cmDialog') && !one('#cmGraph button') && !one('#cmMedia button');
+            const counter = () => Array.from(document.querySelectorAll('#cmInfo b'), n => n.textContent.trim()).join('|');
+
+            await wait('WIN_READY', () => shown('#lampPower') && shown('#raccord-valve canvas.rv-valve'));
+            check('WIN_DEMO', () => text('#lampMode') === 'DÉMO' && text('#lampPower') === 'Lancer');
+            check('WIN_IDLE', () => idle() && gauge() === 0 && one('#lbDetails').disabled && one('#lbExport').disabled);
+            check('WIN_CONSOLE', () => numberOf('#raccord-valve button[data-tab]') === 3 &&
+              text('#raccord-valve .rv-list').includes('9 entrées') && text('#raccord-valve .rv-list').includes('8 entrées'));
+
+            press('WIN_MAP', '#lbMap');
+            await wait('WIN_MAP_DRAW', () => shown('#cmDialog') && numberOf('#cmLines path') === 2);
+            const projects = numberOf('#cmGraph button') + numberOf('#cmList button');
+            const links = numberOf('#cmLines path');
+            check('WIN_MAP_COUNTS', () => projects === 5 && counter() === '5 / 5|2|1|2|0');
+            check('WIN_CHAIN', () => text('#cmSummary').includes('1 voisin indirect') && numberOf('#cmList button') === 2);
+            press('WIN_FOCUS', '#cmNode1');
+            check('WIN_NEIGHBOURS', () => text('#cmSummary').includes('2 voisins directs'));
+            check('WIN_TRACK', () => numberOf('#cmMedia .cm-owners') === 2 && text('#cmMedia').includes('Piste 2 · Pluie'));
+            press('WIN_SIMULATE', '#cmMedia button.cm-try');
+            const affected = numberOf('#cmPeople button');
+            check('WIN_RISK', () => shown('#cmImpact') && affected === 3 && /3 projets.*2 chemins/.test(text('#cmLoss')));
+            press('WIN_DISMISS', '#cmDismiss');
+            check('WIN_RISK_CLEAR', () => !shown('#cmImpact') && !text('#cmPeople'));
+            press('WIN_CLOSE_MAP', '#cmDialog button[data-dismiss]');
+            await wait('WIN_MAP_CLOSED', () => noMap() && idle() && gauge() === 0);
+
+            // L’arrêt intervient après le début du travail, avant le premier bilan.
+            press('WIN_POWER', '#lampPower');
+            await wait('WIN_FIRST_LIGHT', () => active() && gauge() > 0 && gauge() < 100);
+            check('WIN_STOP_BUTTON', () => text('#lampPower') === 'Arrêt' && one('#lbDetails').disabled);
+            press('WIN_STOP', '#lampPower');
+            await wait('WIN_CANCELLED', () => idle() && gauge() === 0 && text('#lbError').includes('annulée'));
+            check('WIN_NO_PARTIAL', () => one('#lbDetails').disabled && one('#lbExport').disabled && noMap());
+
+            press('WIN_RESTART', '#lampPower');
+            await wait('WIN_SECOND_LIGHT', () => active() && gauge() > 0 && gauge() < 100);
+            const first = gauge();
+            await wait('WIN_ADVANCE', () => active() && gauge() > first && gauge() < 100);
+            check('WIN_RUNNING', () => !text('#lbError') && one('#lbExport').disabled);
+            // Lire le centre du tube pendant le travail. Ne conserver ni trame ni image.
+            const tube = one('#raccord-valve canvas.rv-valve');
+            const frames = new Set();
+            let amber = false, blue = false;
+            function sample() {
+              const w=Math.floor(tube.width * .38), h=Math.floor(tube.height * .6);
+              if(w<2 || h<2) return;
+              const rgba=tube.getContext('2d').getImageData(Math.floor(tube.width*.31), Math.floor(tube.height*.2), w, h).data;
+              let warm=0, cold=0, level=0;
+              for(let i=0;i<rgba.length;i+=16){
+                const r=rgba[i], g=rgba[i+1], b=rgba[i+2];
+                if(r>175 && g>65 && g>b+30 && r>b+65) warm++;
+                if(b>185 && b>r+55 && b>g+18) cold++;
+                level+=r*3+g*2+b;
+              }
+              frames.add(level);
+              amber ||= warm>12;
+              blue ||= cold>6;
+            }
+            await wait('WIN_FINISH', () => {
+              if(active() && gauge()<100) sample();
+              return gauge() === 100 && !one('#lbDetails').disabled && idle();
+            }, 30000);
+            check('WIN_FINISHED', () => text('#lampPower') === 'Lancer' && text('#raccord-valve output').includes('3 écarts'));
+            press('WIN_BACKUP', '#raccord-valve [data-tab="copies"]');
+            check('WIN_FACE', () => text('#raccord-valve .rv-list').includes('6 / 9'));
+            press('WIN_DETAILS', '#lbDetails');
+            await wait('WIN_RESULTS', () => shown('#lbResultPanel') && text('#lbStats').includes('6 / 9'));
+            press('WIN_BACKUP_TAB', '#lbTabs [data-view="backup"]');
+            const badges = Array.from(document.querySelectorAll('#lbRows .lb-label'), n => n.textContent.trim());
+            const originals = badges.length;
+            const intact = badges.filter(b => b === 'Identique').length;
+            check('WIN_BACKUP_COUNTS', () => originals === 9 && intact === 6 &&
+              ['Absent','Modifié','Déplacé ou renommé'].every(b => badges.includes(b)));
+
+            press('WIN_RESULT_MAP', '#lbResultMap');
+            await wait('WIN_RESULT_LINK', () => shown('#cmDialog') && numberOf('#cmLines path') === 1);
+            check('WIN_MIXED_PROJECTS', () => counter() === '2 / 2|1|1|0|0' &&
+              numberOf('#cmMedia .cm-owners') === 1 && text('#cmMedia').includes('Pluie.wav'));
+            press('WIN_CLOSE_RESULT_MAP', '#cmDialog button[data-dismiss]');
+            await wait('WIN_RESUME', () => noMap() && shown('#lbResultPanel') && text('#lbStats').includes('6 / 9'));
+            press('WIN_CLOSE_RESULTS', '#lbResultPanel button[data-dismiss]');
+            press('WIN_REPORT', '#lbExport');
+            check('WIN_TOTALS', () => shown('#lbReport') && !one('#lbPersonal').checked &&
+              /Projets lus 2 \/ 2/.test(text('#lbPreview')) && text('#lbPreview').includes('Identique 6'));
+            check('WIN_ANONYMOUS', () => !/\.(?:als|rpp|wav)\b|[\\/](?:Volumes|Fictif|Commun)|[A-Z]:[\\/]|Piste \d|Montage|Pluie|Entretien/i.test(text('#lbPreview')));
+            press('WIN_CLOSE_REPORT', '#lbReport button[data-dismiss]');
+            await wait('WIN_REPORT_CLEAR', () => !shown('#lbReport') && !text('#lbPreview'));
+
+            press('WIN_SINGLE', '#lbBack');
+            await wait('WIN_SINGLE_VIEW', () => !shown('#library') && shown('#openLibrary') && shown('#demoReaper'));
+            press('WIN_LIBRARY', '#openLibrary');
+            await wait('WIN_RESTORED', () => shown('#library') && gauge() === 100 && !one('#lbDetails').disabled);
+            press('WIN_FILES', '#lbNew');
+            await wait('WIN_SELECTION', () => shown('#lbSelection') && one('#lbRun').disabled && one('#lbMapOnly').disabled);
+            check('WIN_CLEAN', () => !text('#lbDocNames') && !text('#lbPreview') && gauge() === 0 && idle());
+            return {checks, projects, links, affected, intact, originals, amber, blue, motion:frames.size>=3, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+          } catch {
+            // Ne jamais inclure dans les erreurs le contenu de la page ou les chemins.
+            throw new Error(stage);
+          }
+          '''
+          on_disk=r'''
+          const d=id=>document.getElementById(id);
+          function check(ok,id){if(!ok)throw Error(id)}
+          check(d('lbSelection').open&&!d('lbMapOnly').disabled,'folder');
+          d('lbMapOnly').click();
+          for(let i=0;i<200&&(d('lbMap').disabled||!d('cmDialog').open);i++)await new Promise(r=>setTimeout(r,40));
+          check(d('cmDialog').open&&d('cmFocus').length===5,'disk selection');
+          check(d('cmLines').children.length===2,'edges');
+          const media=d('cmMedia').textContent;
+          check(media.includes('Nord.rpp')&&media.includes('Piste 2 · Pluie'),'track');
+          d('cmMedia').querySelector('.cm-try').click();
+          check(d('cmPeople').children.length===3,'folder simulation');
+          d('cmFolder').value='/Volumes/Fictif/Albums/';
+          d('cmFolder').dispatchEvent(new Event('change'));
+          check(d('cmPeople').children.length===5,'parent simulation');
+          d('cmDialog').close();
+          d('lbExport').click();
+          const preview=d('lbPreview').textContent.replace(/\s+/g,' ');
+          check(d('lbReport').open&&!d('lbPersonal').checked&&preview.length>35&&
+            !/Aube|Nord\.rpp|Sillage|Pluie|Clair|Volumes|Traverse|\.(?:als|rpp|wav)\b|[A-Z]:[\\/]/i.test(preview),'report totals');
+          d('lbPersonal').click();
+          check(d('lbPreview').textContent.includes('Nord.rpp')&&d('lbPreview').textContent.includes('Pluie.wav'),'details');
+          d('lbReport').close();
+          check(d('lbQuit').hidden===false,'target PC');
+          return {documents:5,edges:2,affected:3,total:5,report:1};
+          '''
+          close_ui=r'''
+          document.getElementById('lbQuit').click();
+          for(let i=0;i<120;i++){
+            if(document.body.textContent.includes('Raccord est fermé.')) return true;
+            await new Promise(r=>setTimeout(r,60));
+          }
+          throw Error('quit');
+          '''
+
+          def report(message):
+              print('RESULT '+message,flush=True)
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
+                  f.write('- '+message+'\n')
+
+          def test():
+              global phase, sid, prefix
+              phase='platform'
+              target=os.environ['TARGET']
+              require(os.name=='nt' and os.environ['RUNNER_ARCH'].upper()==target,'platform')
+              require('GH_TOKEN' not in os.environ,'step separation')
+              phase='package'
+              archive=Path('test.zip')
+              exe,page=verify(archive,target)
+              archive.unlink()
+              report(target+' | 1.4.0.13 | ZIP, PE, GUI, embedded UI OK')
+              with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+                  work=Path(folder)
+                  program=work/'Raccord.exe'
+                  program.write_bytes(exe)
+                  cases=samples()
+                  for name,(data,_) in cases.items():
+                      dest=work/name
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      dest.write_bytes(data)
+                  phase='launch'
+                  driver=None
+                  app=subprocess.Popen([str(program)],cwd=work,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      phase='listener'
+                      port=listen_port(app)
+                      phase='root'
+                      check_root(port)
+                      report('EXE started | loopback only | root 404, privacy headers OK')
+                      phase='window'
+                      try:
+                          url=address_bar(port)
+                      except (subprocess.TimeoutExpired,OSError):
+                          url=None
+                      if url:
+                          phase='served page'
+                          with opener.open(url,timeout=5) as response:
+                              require(response.status==200 and response.read(len(page)+1)==page,'content')
+                          report('LIVE | Raccord window and served UI verified')
+                          goal=url
+                      else:
+                          # A non-interactive desktop may have no address bar. In that case
+                          # exercise the exact embedded page separately, and report the gap.
+                          local=work/'ui.html'
+                          local.write_bytes(page)
+                          goal=local.as_uri()
+                          report('SEPARATE | no visible Raccord address bar, testing embedded UI separately')
+                      phase='browser'
+                      driver,sid,prefix=browser()
+                      send(sid+'/timeouts',{'script':85000,'pageLoad':25000})
+                      send(sid+'/url',{'url':goal})
+                      phase='demo'
+                      result=run_js(demo)
+                      require(all(result[k]==v for k,v in dict(checks=34,projects=5,links=2,affected=3,
+                              intact=6,originals=9).items()),'demo')
+                      report('DEMO | 34 checks OK | 5 projects, 2 links, 3 affected | 6 of 9 intact')
+                      report('TUBE | '+', '.join(k+'='+str(bool(result[k])) for k in ('motion','amber','blue','reduced')))
+                      phase='directory input'
+                      load_files(work/'Projets')
+                      phase='folder test'
+                      folder_result=run_js(on_disk)
+                      require(folder_result==dict(documents=5,edges=2,affected=3,total=5,report=1),'folder')
+                      require(all((work/k).read_bytes()==v[0] for k,v in cases.items()),'read only')
+                      report('FILES | 5 unchanged fixtures, 2 links, impact 3 then 5, anonymous and detailed reports OK')
+                      phase='shutdown'
+                      require(app.poll() is None,'early exit')
+                      if url:
+                          require(run_js(close_ui) is True,'quit')
+                          require(app.wait(timeout=12)==0,'exit status')
+                          end='Quit button and clean exit verified'
+                      else:
+                          app.terminate()
+                          app.wait(timeout=10)
+                          end='Test process stopped by runner, Quit button unverified'
+                      with socket.socket() as test_socket:
+                          test_socket.settimeout(3)
+                          require(test_socket.connect_ex(('127.0.0.1',port))!=0,'port')
+                      report('EXIT | '+end+' | port closed')
+                      phase='animation'
+                      if not result['reduced']:
+                          require(result['motion'] and result['amber'],'animation')
+                      # Blue arcs occur randomly. Record observation without requiring a hit.
+                  finally:
+                      if driver is not None:
+                          try: send(sid,method='DELETE',timeout=6)
+                          except Exception: pass
+                          if driver.poll() is None: driver.terminate()
+                      if app.poll() is None:
+                          app.terminate()
+                          app.wait(timeout=10)
+          phase='setup'
+          try:
+              test()
+          except Exception as error:
+              sys.exit('FAILED '+phase+' '+type(error).__name__)
