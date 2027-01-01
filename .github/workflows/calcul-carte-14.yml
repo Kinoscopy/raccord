@@ -1,0 +1,661 @@
+name: Raccord 1.4 - Calcul de la carte Live et REAPER sur Windows
+'on':
+  push:
+    branches: [main]
+    paths: ['.github/workflows/calcul-carte-14.yml']
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  carte:
+    name: Carte Live et REAPER / ${{ matrix.arch }}
+    if: github.repository == 'Kinoscopy/raccord' && github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'f59098bd841654bbdf7765c4564bd8c2f5385c4e')
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: X64
+          - os: windows-11-arm
+            arch: ARM64
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.arch }}
+      PYTHONUTF8: '1'
+    steps:
+      - name: Vérifier le calcul exact puis les cartes de trois lots fictifs
+        shell: python
+        run: |
+          from pathlib import Path
+          import gzip, json, hashlib, os, re, sys, time, urllib.request, shutil, socket, subprocess
+          from xml.etree import ElementTree as ET
+          from tempfile import TemporaryDirectory
+
+          # Only fictional names. No audio files, no user sessions and no workstation paths.
+          def samples():
+              suite = {}
+              def add(path, *refs, raw=None):
+                  assert path not in suite
+                  if raw is not None:
+                      data = raw
+                  elif path.lower().endswith('.als'):
+                      root = ET.Element('Ableton')
+                      tracks = ET.SubElement(ET.SubElement(root, 'LiveSet'), 'Tracks')
+                      for ref in refs:
+                          track = ET.SubElement(tracks, 'AudioTrack')
+                          f = ET.SubElement(ET.SubElement(track, 'SampleRef'), 'FileRef')
+                          absolute = ref.startswith('/') or re.match(r'^[A-Za-z]:[\\/]', ref)
+                          ET.SubElement(f, 'Path' if absolute else 'RelativePath', Value=ref)
+                      data = gzip.compress(ET.tostring(root, encoding='utf-8', xml_declaration=True), mtime=0)
+                  else:
+                      lines = ['<REAPER_PROJECT 0.1 "7.0" 0']
+                      for ref in refs:
+                          track = ref.replace('\\','/').rsplit('/',1)[-1].rsplit('.',1)[0]
+                          lines.extend(['  <TRACK','    NAME "' + track + '"','    <ITEM',
+                                        '      POSITION 0','      LENGTH 1','      <SOURCE WAVE',
+                                        '        FILE "' + ref + '"','      >','    >','  >'])
+                      data = ('\n'.join(lines+['>'])+'\n').encode()
+                  # Check the literal strings returned by the reader, before any folder comparison.
+                  suite[path] = (data, list(dict.fromkeys(refs)) if raw is None else None)
+
+              s = '/Volumes/Fictif/Albums/Sillage/'
+              t = '/Volumes/Fictif/Albums/Traverse/'
+              add('Projets/Sillage/Aube.als', s+'Mer.wav')
+              add('Projets/Sillage/Nord.rpp', s+'Mer.wav', s+'Pluie.wav')
+              add('Projets/Sillage/Rive.als', s+'Pluie.wav')
+              add('Projets/Traverse/Clair.rpp-bak', t+'Copie de pluie.wav')
+              add('Projets/Traverse/Solo.rpp', t+'Pluie.wav')
+
+              add('Essais/Album/01.als', 'D:/Audio/Été & pluie.wav', 'Samples/Voix.wav')
+              add('Essais/Album/Prises/02.RPP', 'D:\\Audio\\E\u0301té & pluie.wav', '..\\Samples\\Voix.wav')
+              add('Essais/Album/Prises/03.rpp-bak', 'D:/Audio/Été & pluie.wav')
+              add('Essais/Album/04.als', 'E:/Audio/Été & pluie.wav')
+              add('Essais/Album/05.rpp', 'D:/audio/Été & pluie.wav')
+              add('Essais/Album/06.RPP-BAK', 'Solo.flac')
+              add('Essais/Album/07.rpp', '.\\Solo.flac', '.\\Solo.flac')
+              add('Essais/Autre/08.rpp', 'Solo.flac')
+              add('Essais/Autre/09.als', 'Sessions/Voix.wav')
+              add('Essais/Autre/10.rpp', 'Sessions/Voix.wav')
+              add('Essais/Autre/11.als', raw=b'\x1f\x8b\x08')
+              add('Essais/Autre/12.rpp', raw=b'<REAPER_PROJECT\n<TRACK\n')
+              for n in range(100):
+                  ext = ('als','rpp','rpp-bak','als')[n % 4]
+                  add('Lot100/Session%03d.%s' % (n,ext), 'F:/Test/Commun%02d.wav' % (n//10),
+                      'F:/Test/Prise%03d.wav' % n)
+              return suite
+
+          def compact(data):
+              return json.dumps(data, ensure_ascii=True, separators=(',',':'))
+
+          def verify(suite, rows):
+              assert len(rows) == len(suite) == 117
+              assert [r[0] for r in rows] == sorted(suite)
+              for path, refs, uses in rows:
+                  expected = suite[path][1]
+                  assert refs == expected, 'Unexpected reference list in '+path
+                  if expected is None or path.lower().endswith('.als'):
+                      assert uses == []
+                  else:
+                      assert len(uses) == len(expected)
+                      assert all(len(u)==2 and u[0] in expected for u in uses)
+              usage = {path:u for path,refs,u in rows}
+              assert [p[1] for p in usage['Projets/Sillage/Nord.rpp']] == [
+                  'Piste 1 · Mer · 1 utilisation','Piste 2 · Pluie · 1 utilisation']
+              assert usage['Essais/Album/07.rpp'][0][1].endswith('2 utilisations')
+              assert sum(r[1] is None for r in rows) == 2
+              return hashlib.sha256(compact(rows).encode('ascii')).hexdigest()
+
+          # Exact calculation module from the Windows distribution, Raccord 1.4.0 build 13.
+          # This isolated test contains neither the user interface nor a release binary.
+          graph = r"""/* Carte des références Ableton Live et REAPER. Calcul en mémoire sur les chemins fournis uniquement. */
+          (() => {
+            'use strict';
+            const maxProjects = 100, maxRefs = 50000, maxPairs = 250000;
+            const unsafe = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
+            const reaper = /\.rpp(?:-bak)?$/i;
+            const dot = s => s === '.' || s === '..';
+
+            function clean(value) {
+              if (typeof value !== 'string' || !value || unsafe.test(value)) return null;
+              // Un antislash initial ne donne ni lecteur ni racine locale certaine.
+              if (value.startsWith('\\') || (value.startsWith('/') && value.includes('\\'))) return null;
+              const path = value.normalize('NFC').replace(/\\/g, '/');
+              if (path.includes('//') || path.endsWith('/') || path.startsWith('~/')) return null;
+              return path;
+            }
+
+            function projectPath(value) {
+              const path = clean(value);
+              if (!path || path.startsWith('/') || path.includes(':') || !path.includes('/') ||
+                  (!/\.als$/i.test(path) && !reaper.test(path)) || path.split('/').some(dot)) return null;
+              return path;
+            }
+
+            function reference(value, base, allowBare) {
+              const path = clean(value);
+              if (!path) return null;
+              const drive = /^[A-Za-z]:\//.test(path);
+              if (drive || path.startsWith('/')) {
+                // Un chemin absolu reste littéral. Ne pas résoudre « .. » à travers un lien.
+                const rest = path.slice(drive ? 3 : 1);
+                if (rest.includes(':') || rest.split('/').some(dot)) return null;
+                return {kind:'absolute', path};
+              }
+              // Dans un projet REAPER, un nom seul se résout au côté du .rpp ou .rpp-bak.
+              // Même dans ce cas, seule la référence complète, avec sa racine, servira de clé.
+              if (!base || (!allowBare && !path.includes('/')) || path.includes(':')) return null;
+              const parts = path.split('/');
+              if (dot(parts[parts.length-1])) return null;
+              const resolved = base.slice();
+              for (const part of parts) {
+                if (part === '.') continue;
+                if (part === '..') {
+                  if (resolved.length === 1) return null; // Ne jamais sortir de la racine choisie.
+                  resolved.pop();
+                } else resolved.push(part);
+              }
+              return {kind:'relative', path:resolved.join('/')};
+            }
+
+            function build(documents, reverse=false) {
+              if (!Array.isArray(documents)) throw Error('Sélection de projets Live ou REAPER attendue.');
+              if (documents.length > maxProjects) throw Error('Limite de 100 projets par carte.');
+              const paths = [], names = new Map(), scopes = new Map(), unreadable = [], nodes = [];
+              let refs = 0;
+              for (const [id, doc] of documents.entries()) {
+                nodes.push({id, degree:0, count:0});
+                const valid = Array.isArray(doc?.refs);
+                refs += valid ? doc.refs.length : 0;
+                if (refs > maxRefs) throw Error('Limite de 50 000 références par carte.');
+                if (!valid || doc.error) unreadable.push(id);
+                // Même illisible, un projet peut révéler une seconde racine de même nom.
+                // Sans scope, les appels historiques représentent une sélection unique.
+                const path = projectPath(doc?.path);
+                if (path) {
+                  const root = path.slice(0, path.indexOf('/'));
+                  const scope = doc.scope;
+                  const validScope = scope === undefined || Number.isSafeInteger(scope);
+                  if (!validScope || (scopes.has(root) && scopes.get(root) !== scope))
+                    scopes.set(root, null);
+                  else scopes.set(root, scope);
+                  paths[id] = {path, root};
+                  names.set(path, (names.get(path) || 0) + 1);
+                }
+              }
+
+              // Compter les associations par paire avant d’allouer les listes de partage.
+              const rejected = new Set(unreadable);
+              const index = {absolute:new Map(), relative:new Map()};
+              let pairs = 0, chars = 0, skipped = 0;
+              for (const [id, doc] of documents.entries()) {
+                if (rejected.has(id)) continue;
+                const project = paths[id];
+                const trusted = project && scopes.get(project.root) !== null && names.get(project.path) === 1;
+                const base = trusted ? project.path.split('/').slice(0,-1) : null;
+                const allowBare = trusted && reaper.test(project.path);
+                for (const raw of doc.refs) {
+                  const ref = reference(raw, base, allowBare);
+                  if (!ref) { skipped++; continue; }
+                  if ((chars+=ref.path.length)>16*1024*1024) throw Error('Trop de chemins pour la carte. Réduis le lot.');
+                  const table = index[ref.kind];
+                  if (!table.has(ref.path)) table.set(ref.path, []);
+                  const owners = table.get(ref.path);
+                  if (owners[owners.length-1] === id) continue;
+                  pairs += owners.length;
+                  if (pairs > maxPairs)
+                    throw Error('Limite de 250 000 partages entre paires de projets. Réduis la sélection.');
+                  owners.push(id);
+                  nodes[id].count++;
+                }
+              }
+
+              const neighbours = nodes.map(() => []);
+              const links = new Map();
+              for (const [kind, table] of Object.entries(index)) {
+                for (const [path, owners] of table) {
+                  for (let i=0; i<owners.length; i++) {
+                    const a = owners[i];
+                    for (let j=i+1; j<owners.length; j++) {
+                      const b = owners[j], key = a*maxProjects + b;
+                      let edge = links.get(key);
+                      if (!edge) {
+                        edge = {a, b, shared:[]};
+                        links.set(key, edge);
+                        neighbours[a].push(b);
+                        neighbours[b].push(a);
+                      }
+                      edge.shared.push({path,kind});
+                    }
+                  }
+                }
+              }
+
+              const edges = Array.from(links.values()).sort((x,y) => x.a-y.a || x.b-y.b);
+              const groups = [], isolated = [], visited = new Set();
+              for (const node of nodes) {
+                const id = node.id;
+                node.degree = neighbours[id].length;
+                if (rejected.has(id) || visited.has(id)) continue;
+                if (!node.degree) { isolated.push(id); continue; }
+                const group = [id];
+                visited.add(id);
+                for (let i=0; i<group.length; i++) {
+                  for (const next of neighbours[group[i]]) {
+                    if (!visited.has(next)) { visited.add(next); group.push(next); }
+                  }
+                }
+                groups.push(group.sort((a,b) => a-b));
+              }
+              const graph = {edges, groups, isolated, unreadable, nodes};
+              if (reverse) {
+                graph.skipped = skipped;
+                graph.media = [];
+                for (const [kind, table] of Object.entries(index))
+                  for (const [path, owners] of table) graph.media.push({path,kind,owners});
+                graph.media.sort((a,b) => b.owners.length-a.owners.length || (a.path<b.path?-1:a.path>b.path?1:0));
+              }
+              return graph;
+            }
+            // Simulation sur les seules chaînes de la carte, sans accès à un volume.
+            function impact(graph, folder, kind) {
+              if (typeof folder !== 'string' || !['absolute','relative'].includes(kind) || !folder.endsWith('/'))
+                throw Error('Choisis un dossier de la carte.');
+              const owners = new Map();
+              let paths = 0;
+              for (const media of graph.media) {
+                if (media.kind !== kind || !media.path.startsWith(folder)) continue;
+                paths++;
+                for (const id of media.owners) owners.set(id, (owners.get(id)||0)+1);
+              }
+              return {paths, owners:[...owners.entries()].sort((a,b)=>b[1]-a[1]||a[0]-b[0])};
+            }
+            globalThis.RaccordGraphe = Object.freeze({build,impact});
+          })();
+          """
+          graph_checks = r"""/* node TestsWeb/graphe14.js — chaînes fictives, aucune lecture de projet. */
+          'use strict';
+          const assert = require('node:assert/strict');
+          require('../PC/graphe.js');
+          const {build} = globalThis.RaccordGraphe;
+          let checks = 0;
+          function eq(actual, expected) { assert.deepEqual(actual, expected); checks++; }
+          function refuse(docs, pattern) { assert.throws(() => build(docs), pattern); checks++; }
+          const doc = (path,...refs) => ({path,refs});
+          const shared = (path,kind='absolute') => ({path,kind});
+
+          eq(build([]), {edges:[],groups:[],isolated:[],unreadable:[],nodes:[]});
+          const session = [
+            doc('Album/A.als','/Fictif/Commune.wav','/Fictif/Commune.wav','/Autre/Vent.wav'),
+            doc('Album/Prises/B.als','/Fictif/Commune.wav','../Audio/Pluie.wav','..\\Audio\\Pluie.wav'),
+            doc('Album/C.als','Audio/./Pluie.wav','/Fictif/Vent.wav'),
+            doc('Album/D.als','/Autre/Commune.wav'), doc('Album/E.als'),
+            {path:'Album/F.als',error:'Lecture impossible',refs:['/Fictif/Commune.wav']},
+            {path:'Album/G.als'},null
+          ];
+          const old = JSON.stringify(session);
+          const graph = build(session);
+          eq(JSON.stringify(session),old);
+          eq(graph.groups,[[0,1,2]]);
+          eq(graph.edges,[
+            {a:0,b:1,shared:[shared('/Fictif/Commune.wav')]},
+            {a:1,b:2,shared:[shared('Album/Audio/Pluie.wav','relative')]}
+          ]);
+          eq(graph.isolated,[3,4]);
+          eq(graph.unreadable,[5,6,7]);
+          eq(graph.nodes.map(n => n.id), [0,1,2,3,4,5,6,7]);
+          eq(graph.nodes.map(n => n.degree),[1,2,1,0,0,0,0,0]);
+          eq(graph.nodes.map(n => n.count),[2,2,2,1,0,0,0,0]);
+
+          const win = build([
+            doc('Lot\\Vue A.als','C:\\Audio\\E\u0301cho.wav','C:/Audio/Écho.wav','D:/Audio/Vent.wav'),
+            doc('Lot/Vue B.als','D:\\Audio\\Vent.wav','C:/Audio/Écho.wav'),
+            doc('Lot/Vue C.als','c:/Audio/Écho.wav','C:/audio/Écho.wav'),
+            doc('Lot/Vue D.als','Sons/Te\u0301moin.wav'),
+            doc('Lot/Vue E.als','Sons/Témoin.wav')
+          ]);
+          eq(win.groups,[[0,1],[3,4]]);
+          eq(win.isolated,[2]);
+          eq(win.edges[0].shared,[shared('C:/Audio/Écho.wav'),shared('D:/Audio/Vent.wav')]);
+          eq(win.nodes[0],{id:0,degree:1,count:2});
+          eq(win.edges[1].shared,[shared('Lot/Sons/Témoin.wav','relative')]);
+
+          function disjoint(p,q,a='Lot/A.als',b='Lot/B.als') {
+            const x = build([doc(a,p),doc(b,q)]);
+            eq([x.edges,x.groups,x.isolated],[[],[],[0,1]]);
+          }
+          disjoint('/A/Voix.wav','/B/Voix.wav');
+          disjoint('Voix.wav','Voix.wav');
+          disjoint('Audio/Voix.wav','/Lot/Audio/Voix.wav');
+          disjoint('Samples/P.wav','Samples/P.wav','A.als','B.als');
+          disjoint('Samples/P.wav','Samples/P.wav','Lot/A.als','Lot/A.als');
+          disjoint('Samples/P.wav','Samples/P.wav','Lot/X/A.als','Lot/Y/B.als');
+          disjoint('Samples/P.wav','Samples/P.wav','Lot/A.als','Autre/B.als');
+          disjoint('../Lot/Voix.wav','./Voix.wav');
+          disjoint('../../Lot/Voix.wav','./Voix.wav','Lot/X/A.als');
+          for (const name of ['',null,12,'../Hors/Voix.wav','./','A/..','A//Voix.wav',
+            '//serveur/Voix.wav','\\Audio\\Voix.wav','C:Audio/Voix.wav','file:///Lot/Voix.wav',
+            '/Lot/../Voix.wav','https://exemple.invalid/a.wav','~/Audio/V.wav','A/\u202eV.wav']) {
+            disjoint(name,name);
+          }
+          eq(build([doc('A.als','/Audio/Extrait.wav'),doc('B.als','/Audio/Extrait.wav')]).groups,[[0,1]]);
+          const cycle = build([doc('A.als','/1','/3'),doc('B.als','/2','/1'),doc('C.als','/3','/2')]);
+          eq(cycle.groups,[[0,1,2]]);
+          eq(cycle.nodes.map(n => n.degree),[2,2,2]);
+
+          refuse(null,/Sélection/);
+          refuse(Array(101),/100 projets/);
+          eq(build([{refs:Array(50000).fill('/X.wav')}]).nodes[0].count,1);
+          refuse([{refs:Array(50001)}],/50 000/);
+          // 50 × C(100,2) + C(71,2) + C(6,2) = 250 000 partages distincts.
+          const common = Array.from({length:50},(_,i) => '/S/'+i+'.wav');
+          const batch = Array.from({length:100},(_,i) =>
+            doc('Lot/'+i+'.als',...common,...(i<71?['/S/a.wav']:[]),...(i<6?['/S/b.wav']:[])));
+          const full = build(batch);
+          eq(full.edges.length,4950);
+          eq(full.edges.reduce((n,e) => n + e.shared.length,0),250000);
+          eq(full.groups.length,1);
+          eq(full.nodes.every(n => n.degree===99),true);
+          for (const entry of batch.slice(0,2)) entry.refs.push('/S/de-trop.wav');
+          refuse(batch,/250 000/);
+          const {impact}=globalThis.RaccordGraphe;
+          const sim=build([
+            doc('Lot/a.als','/Volumes/Un/Sons/Pluie.wav','/Volumes/Un/Sons/Mer.wav','Solo.wav'),
+            doc('Lot/b.als','/Volumes/Un/Sons/Pluie.wav','/Volumes/Un/Sons 2/Mer.wav'),
+            doc('Lot/c.als','/Volumes/Un-2/Sons/Pluie.wav','Audio/Essai.wav'),
+            {path:'Lot/d.als',error:'lecture'}
+          ],true);
+          eq(sim.skipped,1);
+          eq(sim.media.length,5);
+          eq(sim.media[0].owners,[0,1]);
+          eq(impact(sim,'/Volumes/Un/Sons/','absolute'),{paths:2,owners:[[0,2],[1,1]]});
+          eq(impact(sim,'/Volumes/Un/','absolute'),{paths:3,owners:[[0,2],[1,2]]});
+          eq(impact(sim,'Lot/','relative'),{paths:1,owners:[[2,1]]});
+          eq(impact(sim,'Lot/','absolute'),{paths:0,owners:[]});
+          eq(impact(sim,'/Volumes/Un/','relative'),{paths:0,owners:[]});
+          assert.throws(()=>impact(sim,'/Volumes/Un','absolute'),/dossier/);checks++;
+          // Croisement Live, REAPER et sauvegardes. Une occurrence par chemin et par projet.
+          const inScope = (scope, path, ...refs) => ({scope, path, refs});
+          const mix = build([
+            inScope(0,'Groupe/Maquette.ALS', 'Samples/Mer.wav', 'C:/Stock/Prise.wav','Mer.wav'),
+            inScope(0,'Groupe/Mix/Son.RPP', '..\\Samples\\Mer.wav', 'C:\\Stock\\Prise.wav','Ambiance.wav'),
+            inScope(0,'Groupe/Mix/Son.RpP-BaK', 'Ambiance.wav', './Ambiance.wav', 'Ambiance.wav'),
+            inScope(0,'Groupe/Autre/Son.rpp', 'Ambiance.wav'),
+            inScope(0,'Groupe/Mix/Set.als', 'Ambiance.wav')
+          ],true);
+          eq(mix.groups,[[0,1,2]]);
+          eq(mix.isolated,[3,4]);
+          eq(mix.skipped,2);
+          eq(mix.edges,[
+            {a:0,b:1,shared:[shared('C:/Stock/Prise.wav'),shared('Groupe/Samples/Mer.wav','relative')]},
+            {a:1,b:2,shared:[shared('Groupe/Mix/Ambiance.wav','relative')]}
+          ]);
+          eq(mix.nodes.map(n => n.count),[2,3,1,1,0]);
+          eq(mix.nodes.map(n => n.degree),[1,2,1,0,0]);
+          eq(impact(mix,'Groupe/Mix/','relative'),{paths:1,owners:[[1,1],[2,1]]});
+          eq(impact(mix,'Groupe/','relative'),{paths:3,owners:[[1,2],[0,1],[2,1],[3,1]]});
+          eq(impact(mix,'C:/Stock/','absolute'),{paths:1,owners:[[0,1],[1,1]]});
+          eq(impact(mix,'Groupe/','absolute'),{paths:0,owners:[]});
+          disjoint('Ambiance.wav','Ambiance.wav','Groupe/X.rpp','Groupe/Y.als');
+          disjoint('Ambiance.wav','Ambiance.wav','Groupe/X.rpp','Groupe/Y/M.rpp');
+          disjoint('Ambiance.wav','Ambiance.wav','X.rpp','Y.rpp-bak');
+          disjoint('Ambiance.wav','Ambiance.wav','','');
+          disjoint('Ambiance.wav','Ambiance.wav','Groupe/X.rpp','Groupe/X.rpp');
+          disjoint('Ambiance.wav','/Groupe/Ambiance.wav','Groupe/X.rpp','Groupe/Y.rpp-bak');
+          disjoint('Ambiance.wav','ambiance.wav','Groupe/X.rpp','Groupe/Y.rpp-bak');
+          disjoint('../Groupe/Test.wav','Test.wav','Groupe/X.rpp','Groupe/Y.rpp-bak');
+          disjoint('C:Test.wav','C:Test.wav','Groupe/X.rpp','Groupe/Y.rpp-bak');
+          disjoint('Test.wav','Test.wav','Groupe/X.txt','Groupe/Y.rpp');
+          const unicode = build([
+            inScope(32,'E\u0301tude\\Me\u0301dias\\X.RPP','E\u0301cho.wav'),
+            inScope(32,'Étude/Médias/Y.rpp-bak','Écho.wav')
+          ],true);
+          eq(unicode.media,[{path:'Étude/Médias/Écho.wav',kind:'relative',owners:[0,1]}]);
+
+          // Une racine ambiguë est écartée pour tous ses projets, y compris au sein d’un même lot.
+          // Les références absolues restent utilisables. Une autre racine conserve ses propres liens.
+          const scoped = [
+            inScope(1,'Été/A.als','Audio/X.wav','/Stock/X.wav'),
+            inScope(1,'Été/B.rpp','Audio/X.wav'),
+            inScope(2,'E\u0301te\u0301/C.RPP','Audio/X.wav','/Stock/X.wav'),
+            inScope(2,'Été/D.rpp-bak','Audio/X.wav'),
+            inScope(3,'Hiver/X.rpp','Y.wav'),
+            inScope(3,'Hiver/Y.rpp-bak','Y.wav')
+          ];
+          const ambiguous = build(scoped,true);
+          eq(ambiguous.groups,[[0,2],[4,5]]);
+          eq(ambiguous.skipped,4);
+          eq(ambiguous.isolated,[1,3]);
+          eq(ambiguous.media,[
+            {path:'/Stock/X.wav',kind:'absolute',owners:[0,2]},
+            {path:'Hiver/Y.wav',kind:'relative',owners:[4,5]}
+          ]);
+          eq(impact(ambiguous,'Été/','relative'),{paths:0,owners:[]});
+          eq(impact(ambiguous,'/Stock/','absolute'),{paths:1,owners:[[0,1],[2,1]]});
+          const failed = build([scoped[0],scoped[1],{path:'Été/C.rpp',scope:2,error:'Lecture'}],true);
+          eq(failed.unreadable,[2]);
+          eq(failed.isolated,[0,1]);
+          eq(failed.skipped,2);
+          eq(build([scoped[0],scoped[1]],true).groups,[[0,1]]);
+          eq(build([scoped[0],{...scoped[1],scope:undefined}]).groups,[]);
+          eq(build([scoped[0],{...scoped[1],scope:'1'}]).groups,[]);
+          eq(build([inScope(1,'','/A.wav'),inScope(2,'','/A.wav')]).groups,[[0,1]]);
+          refuse([doc('Mix/A.rpp', ...Array(4096).fill('X'.repeat(4096)))], /Trop de chemins/);
+          console.log('Graphe Live et REAPER • '+checks+' contrôles réussis.');
+          """
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+
+          def unit_test():
+              assert sha(graph.encode())=='a52bd6d623edfa9a3a08a54a290691e411f6368b846670b7722eb46b20bdc531'
+              assert sha(graph_checks.encode())=='443642b8676ccbbfb39921fbb591eab001a3e3d90684b858ab1d22e0c6825110'
+              with TemporaryDirectory() as work:
+                  pc=Path(work)/'PC'
+                  checks=Path(work)/'TestsWeb'
+                  pc.mkdir()
+                  checks.mkdir()
+                  (pc/'graphe.js').write_bytes(graph.encode())
+                  entry=checks/'graphe14.js'
+                  entry.write_bytes(graph_checks.encode())
+                  run=subprocess.run(['node',str(entry)],cwd=work,check=True,capture_output=True,timeout=60)
+                  assert b'94 contr' in run.stdout
+              print('MAP-UNIT PASS 94',sha(graph.encode()),flush=True)
+
+          # Expected graph fingerprints use sorted object keys and preserve all array orders.
+          expected={
+              'Projets':(5,4,1,2,2,0,'977ac63fa72229ead370860060176aa11b82badacd2b9189dd9e41068ae16044'),
+              'Essais':(12,7,3,5,3,2,'0cf626240d3ad576d174731e2bc4c0976e981d96f3e495afe27805f31385dbc4'),
+              'Lot100':(100,110,10,450,0,0,'3a11fad0bd956676559134a5f0d340feb5fb0a4f31f712b34bd5a7727cad29aa')
+          }
+          def check_graphs(maps):
+              assert set(maps)==set(expected)
+              summary=[]
+              for name in expected:
+                  obj=maps[name]
+                  g,impacts=obj['net'],obj['impacts']
+                  totals=tuple(len(g[field]) for field in ('nodes','media','groups','edges','isolated','unreadable'))
+                  assert totals==expected[name][:-1] and g['skipped']==0, name+' totals'
+                  if name=='Projets':
+                      assert g['groups']==[[0,1,2]] and g['isolated']==[3,4]
+                      assert [(e['a'],e['b'],e['shared'][0]['path'].split('/')[-1]) for e in g['edges']]==[(0,1,'Mer.wav'),(1,2,'Pluie.wav')]
+                      assert impacts[0]=={'paths':2,'owners':[[1,2],[0,1],[2,1]]}
+                      assert len(impacts[1]['owners'])==5
+                  elif name=='Essais':
+                      assert g['groups']==[[0,5,6],[3,4],[8,9]]
+                      assert g['unreadable']==[10,11] and g['isolated']==[1,2,7]
+                      assert g['edges'][0]['shared']==[
+                          {'path':'D:/Audio/Été & pluie.wav','kind':'absolute'},
+                          {'path':'Essais/Album/Samples/Voix.wav','kind':'relative'}]
+                      assert [v['owners'] for v in impacts]==[
+                          [[0,1],[5,1],[6,1]],[[2,1]],[[1,1]],[[0,1],[5,1]]]
+                  else:
+                      assert all(len(group)==10 for group in g['groups'])
+                      assert all(node['degree']==9 for node in g['nodes'])
+                      assert impacts[0]['paths']==110 and len(impacts[0]['owners'])==100
+                  h=sha(json.dumps(g,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode('ascii'))
+                  print('MAP-LOT',name,*totals,h,flush=True)
+                  assert h==expected[name][-1], name+' differs from the reference graph'
+                  summary.append(' | '.join([name]+list(map(str,totals))+['Conforme']))
+              return summary
+
+          def reference(path, digest):
+              url = 'https://raw.githubusercontent.com/Kinoscopy/raccord/f5ef3e2df667b69d74b2eac2ef5b5aa30fb56217/' + path
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(url,timeout=25) as f:
+                          data=f.read()
+                      break
+                  except OSError:
+                      if attempt==2: raise
+                      time.sleep(2)
+              if hashlib.sha256(data).hexdigest()!=digest: raise RuntimeError('Unexpected public test input')
+              return data.decode('utf-8')
+
+          def browser():
+              global root
+              for kind, var, exe, options, prefix in [
+                  ('chrome','CHROMEWEBDRIVER','chromedriver.exe','goog:chromeOptions','goog'),
+                  ('MicrosoftEdge','EDGEWEBDRIVER','msedgedriver.exe','ms:edgeOptions','ms')]:
+                  driver = shutil.which(exe) or str(Path(os.getenv(var,'-')) / exe)
+                  if not Path(driver).is_file(): continue
+                  with socket.socket() as sock:
+                      sock.bind(('127.0.0.1',0))
+                      port=sock.getsockname()[1]
+                  root='http://127.0.0.1:'+str(port)
+                  proc=subprocess.Popen([driver,'--port='+str(port)], stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                  try:
+                      for _ in range(60):
+                          try:
+                              if send('/status',timeout=1)['ready']:break
+                          except OSError:time.sleep(.2)
+                      args=['--headless=new','--no-first-run','--disable-background-networking','--window-size=1280,900']
+                      caps={'browserName':kind,options:{'args':args}}
+                      session=send('/session',{'capabilities':{'alwaysMatch':caps}})
+                      print('Browser',kind,session['capabilities']['browserVersion'],flush=True)
+                      return proc,'/session/'+session['sessionId'],prefix
+                  except Exception:
+                      proc.terminate()
+                      print('Driver unavailable:',kind)
+              raise RuntimeError('No matching browser/driver on this runner')
+
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+          def send(endpoint, data=None, method=None, timeout=60):
+              body=None if data is None else compact(data).encode('ascii')
+              req=urllib.request.Request(root+endpoint,data=body,method=method,headers={'Content-Type':'application/json'})
+              with opener.open(req,timeout=timeout) as response:
+                  return json.load(response)['value']
+
+          def load_files(source):
+              # Use a genuine folder input in a new, empty browser profile.
+              def cdp(method,**params):
+                  return send(sid+'/'+prefix+'/cdp/execute',{'cmd':method,'params':params})
+              node=cdp('DOM.getDocument')['root']['nodeId']
+              entry=cdp('DOM.querySelector',nodeId=node,selector='#folder')['nodeId']
+              cdp('DOM.setFileInputFiles',nodeId=entry,files=[str(source.resolve())])
+              limit=time.monotonic()+15
+              while time.monotonic()<limit:
+                  n=send(sid+'/execute/sync',{'script':'return document.getElementById("folder").files.length','args':[]})
+                  if n==117:return
+                  time.sleep(.15)
+              raise RuntimeError('Directory selection did not supply the expected 117 test files')
+
+          def exercise():
+              assert sys.platform=='win32' and os.environ['RUNNER_ARCH'].upper()==os.environ['TARGET']
+              if not __debug__: raise RuntimeError('Python assertions required')
+              unit_test()
+              cases=samples()
+              with TemporaryDirectory() as tmp:
+                  base=Path(tmp)
+                  source=base/'RaccordTest'
+                  for path,(data,_) in cases.items():
+                      f=source/path
+                      f.parent.mkdir(exist_ok=True,parents=True)
+                      f.write_bytes(data)
+                  before={p:hashlib.sha256((source/p).read_bytes()).hexdigest() for p in cases}
+                  page=base/'fixture.html'
+                  page.write_text('<!doctype html><meta charset="utf-8"><input type="file" id="folder" multiple webkitdirectory>',encoding='utf-8')
+                  send(sid+'/url',{'url':page.as_uri()})
+                  send(sid+'/timeouts',{'script':60000})
+                  send(sid+'/execute/sync',{'script':reader+'\n'+graph,'args':[]})
+                  basic=send(sid+'/execute/async',{'script':
+                      "const done=arguments[arguments.length-1]; (async()=>{\n"+baseline+
+                      "\n})().then(data=>done(JSON.parse(data))).catch(()=>done(null));",'args':[]})
+                  assert basic==dict(checks=77,xml=True,gzip=True), 'Public reader regression'
+                  print('READ-XML-GZIP PASS',basic['checks'],flush=True)
+                  load_files(source)
+                  js=read_js+"""
+                  const done=arguments[arguments.length-1];
+                  const files=Array.from(document.getElementById('folder').files);
+                  const inventory=RaccordCore.inventory(files);
+                  const input=files.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'), f]);
+                  readAll(input).then(rows=>done(JSON.stringify({rows,inventory,maps:mapReadings(rows)}))).catch(e=>done(null));
+                  """
+                  result=json.loads(send(sid+'/execute/async',{'script':js,'args':[]}))
+                  assert result and result['inventory']==sorted(cases), 'Directory inventory mismatch'
+                  rows=result['rows']
+                  digest=verify(cases,rows)
+                  assert digest=='6492eb53ebbe2005c45e80ddf9b2bcd9f44e54b648e920bce82463fef44ff884'
+                  map_summary=check_graphs(result['maps'])
+                  assert before=={p:hashlib.sha256((source/p).read_bytes()).hexdigest() for p in cases},'Unexpected changes'
+                  assert len(list(f for f in source.rglob('*') if f.is_file()))==117
+                  print('READ-ALL',os.environ['TARGET'],len(rows),sum(len(r[1] or []) for r in rows),digest,flush=True)
+                  summary=['### Calcul de la carte Live et REAPER · Windows '+os.environ['TARGET'],
+                           '94 contrôles du calcul de la compilation 13 et 77 contrôles du lecteur public, puis un dossier de 117 fichiers fictifs. Deux fichiers volontairement invalides.',
+                           '','Lot | Documents | Refus attendus | Références | SHA-256 des lectures',
+                           '--- | ---: | ---: | ---: | ---']
+                  for name in ['Projets','Essais','Lot100']:
+                      part=[r for r in rows if r[0].startswith(name+'/')]
+                      h=hashlib.sha256(compact(part).encode('ascii')).hexdigest()
+                      n=sum(len(r[1] or []) for r in part)
+                      bad=sum(r[1] is None for r in part)
+                      print('READ-LOT',name,len(part),bad,n,h,flush=True)
+                      summary.append(f'{name} | {len(part)} | {bad} | {n} | '+chr(96)+h+chr(96))
+                  summary.extend(['','Lot | Documents | Chemins | Groupes | Paires | Isolés | Non lus | Carte de référence',
+                                  '--- | ---: | ---: | ---: | ---: | ---: | ---: | ---',*map_summary,
+                                  '', 'Simulations vérifiées pour Sillage (3 projets), Albums (5), les chemins Windows et le lot de 100.',
+                                  'Fichiers témoins intacts. Test du calcul dans le navigateur Windows, sans lancement des logiciels audio, de l’interface ou des exécutables de Raccord.'])
+                  print('MAP-INTEGRATION PASS',os.environ['TARGET'],flush=True)
+                  with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as stream:
+                      print('\n'.join(summary),file=stream)
+
+          reader=reference('PC/moteur.js','7eebf2e57eddd386069b484d36473a95a9d9847d8af37094b3c6d3553f122575')
+          baseline=reference('TestsWeb/tests.js','86912a73e71a43517796c3146fc1ec4af3af8db9c6d36ec9b686ca8ffd016e48')
+          read_js=r"""
+          async function readAll(input) {
+            const rows=[];
+            for(const [path,f] of input){
+              try{
+                const data=await RaccordCore.readProject(f);
+                rows.push([path,data.paths,Array.from(data.usage)]);
+              }catch(error){
+                if(!/\/(?:11\.als|12\.rpp)$/.test(path))throw Error('Reader failed on '+path);
+                rows.push([path,null,[]]);
+              }
+            }
+            return rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+          }
+          function mapReadings(rows) {
+            const {build,impact}=globalThis.RaccordGraphe;
+            const output={};
+            for(const name of ['Projets','Essais','Lot100']){
+              const docs=rows.filter(([path])=>path.startsWith(name+'/'))
+                             .map(([path,refs])=>({path,refs,scope:1}));
+              const net=build(docs,true);
+              const folders={
+                Projets:['/Volumes/Fictif/Albums/Sillage/','/Volumes/Fictif/Albums/'],
+                Essais:['D:/Audio/','D:/audio/','E:/Audio/','Essais/Album/Samples/'],
+                Lot100:['F:/Test/']
+              }[name];
+              const impacts=folders.map(path=>impact(net,path,path.startsWith('Essais/')?'relative':'absolute'));
+              output[name]={net,impacts};
+            }
+            return output;
+          }
+          """
+          proc,sid,prefix=browser()
+          try:
+              exercise()
+          finally:
+              try:send(sid,method='DELETE')
+              finally:proc.terminate()
